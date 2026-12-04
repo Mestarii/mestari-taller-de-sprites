@@ -653,7 +653,14 @@ const LUMA = {
             1700,
             1850,
             2010
-          ]
+          ],
+          "transition": {
+            "frames": [
+              46,
+              47
+            ],
+            "frameMs": 65
+          }
         }
       }
     }

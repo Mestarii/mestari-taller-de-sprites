@@ -12,7 +12,7 @@ function sheetCells(name,w,h,motion) {
   const total=(w/size)*(h/size);
   if(key==="shock")return [size,[0,1,2,3,4,5,6]];
   if(key==="health")return [size,Array.from({length:35},(_,i)=>i)];
-  if(key.startsWith("wound-"))return [size,Array.from({length:46},(_,i)=>i)];
+  if(key.startsWith("wound-"))return [size,Array.from({length:motion.health?.wounds?.transition ? 48 : 46},(_,i)=>i)];
   return [size,Array.from({length:total},(_,i)=>i)];
 }
 async function checkZip(file,expectedId,currentOnly=false){
@@ -52,6 +52,7 @@ async function checkZip(file,expectedId,currentOnly=false){
   const folder=manifests[0].slice(0,-"sprite-manifest.json".length);
   const expected=structuredClone(LUMA.manifest);
   const dimensions={...LUMA.dimensions};
+  if(!currentOnly && !rest.motion?.health?.wounds?.transition)delete expected.motion.health.wounds.transition;
   if(!currentOnly && !rest.motion?.health?.wounds) {
     delete expected.motion.health.wounds;
     for(const key of ["wound-n","wound-s"]) {
