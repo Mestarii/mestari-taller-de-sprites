@@ -182,6 +182,14 @@ const LUMA = {
           "health": {
             "columns": 6,
             "cell": 256
+          },
+          "wound-s": {
+            "columns": 8,
+            "cell": 256
+          },
+          "wound-n": {
+            "columns": 8,
+            "cell": 256
           }
         }
       },
@@ -389,7 +397,9 @@ const LUMA = {
       },
       "health": {
         "sheets": {
-          "health": "health.webp"
+          "health": "health.webp",
+          "wound-s": "wound-s.webp",
+          "wound-n": "wound-n.webp"
         },
         "sheet": "health",
         "hits": [
@@ -632,7 +642,19 @@ const LUMA = {
             145
           ]
         ],
-        "mirrorOffset": 17
+        "mirrorOffset": 17,
+        "wounds": {
+          "orientations": {
+            "s": "wound-s",
+            "n": "wound-n"
+          },
+          "gestureMs": [
+            1540,
+            1700,
+            1850,
+            2010
+          ]
+        }
       }
     }
   },
@@ -763,6 +785,14 @@ const LUMA = {
     ],
     "health.webp": [
       1536,
+      1536
+    ],
+    "wound-s.webp": [
+      2048,
+      1536
+    ],
+    "wound-n.webp": [
+      2048,
       1536
     ]
   },

@@ -1,6 +1,10 @@
 "use strict";
 let language = "en";
 const messages = {
+  spritesSaved:["Sprites-only request downloaded. Attach it with your character image for visual testing.","Ficha de pruebas descargada. Adjúntala con tu imagen para revisar el arte."],
+  packSaved:["Full package request downloaded. Attach it with your character image, then check the returned character ZIP below.","Ficha completa descargada. Adjúntala con tu imagen y comprueba abajo el ZIP del personaje."],
+  missingSheets:["Missing {0} sheets: {1}","Faltan {0} hojas: {1}"],
+  emptyFrame:["Empty animation cell in {0}, frame {1}.","Celda de animación vacía en {0}, cuadro {1}."],
   draftReady:["Prompt ready. It asks the image generator to check the full body and any unconfirmed landmarks before drawing.","Comando listo. Pide a la IA revisar el cuerpo entero y los puntos sin confirmar antes de dibujar."],
   buildError:["The prompt could not be built. Check the reference and try again.","No se pudo preparar el comando. Revisa la referencia y vuelve a intentar."],
   "imageLoading": [

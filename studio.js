@@ -112,31 +112,33 @@ function generate(focusResult=true){
     $("command").value=makeCommand(result);
     $("result").hidden=false;
     notice("feedback",result.reviewed?"ready":"draftReady");
-    if(focusResult){$("command").focus();$("command").scrollIntoView({block:"nearest"});}
+    if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
   }catch(e){
     notice("feedback",e.key??"buildError",...(e.args??[]));
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
   }
 }
-function buildFromCurrentReference(){
-  if(source)return generate();
-  const request=opening;
-  request.then(()=>{if(request===opening)generate();});
+async function downloadRequest(mode) {
+  if(!source)await opening;
+  generate(false);
+  if(!result)return;
+  const preview=mode==="sprites-only";
+  const data=preview?spritesOnly(result):result;
+  save(JSON.stringify(data,null,2),result.manifest.id+"-"+mode+".json","application/json");
+  if(preview) { result=null; $("result").hidden=true; }
+  notice("feedback",preview?"spritesSaved":"packSaved");
 }
-$("generate").onclick=buildFromCurrentReference;
-$("buildLink").addEventListener("click",buildFromCurrentReference);
+$("generate").onclick=()=>downloadRequest("foundry-package");
+$("sample").onclick=()=>downloadRequest("sprites-only");
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 $("copy").onclick=async()=>{if(!result)return;try{await navigator.clipboard.writeText($("command").value);notice("feedback","copied");}catch{$("command").select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}};
-$("txt").onclick=()=>result&&save($("command").value,result.manifest.id+choose("-motion-v3-prompt.txt","-movimiento-v3-pedido.txt"),"text/plain;charset=utf-8");
-$("json").onclick=()=>result&&save(JSON.stringify(result,null,2),result.manifest.id+choose("-motion-v3-request.json","-movimiento-v3-ficha.json"),"application/json");
-$("manifest").onclick=()=>result&&save(JSON.stringify(result.manifest,null,2),"sprite-manifest.json","application/json");
 let zipRevision=0;
 $("zip").onchange=async()=>{
   const file=$("zip").files[0];if(!file)return;
   const revision=++zipRevision;notice("zipmsg","checking");
-  try{const {id,count}=await checkZip(file,$("pid").value.trim());if(revision===zipRevision)notice("zipmsg","zipOK",id,count);}
+  try{const {id,count}=await checkZip(file,$("pid").value.trim(),true);if(revision===zipRevision)notice("zipmsg","zipOK",id,count);}
   catch(e){if(revision===zipRevision)notice("zipmsg",e.key??"badZip",...(e.args??[]));}
 };
 const preview=$("motionPreview");

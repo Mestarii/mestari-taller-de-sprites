@@ -3,7 +3,19 @@ function equivalent(a,b){
   if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
   const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equivalent(a[k],b[k]));
 }
-async function checkZip(file,expectedId){
+function sheetCells(name,w,h,motion) {
+  const keys={...motion.sheets,...motion.postures?.sheets,...motion.combat?.sheets,...motion.health?.sheets};
+  const key=Object.keys(keys).find(k=>keys[k]===name);
+  if(!key)return [w,[0]];
+  if(name===motion.sheets[key])return [motion.directionalCell,[...motion.walk,...motion.special.crouchWalk,motion.idle,motion.special.crouchIdle]];
+  const size=motion.special.layouts[key]?.cell ?? motion.cell;
+  const total=(w/size)*(h/size);
+  if(key==="shock")return [size,[0,1,2,3,4,5,6]];
+  if(key==="health")return [size,Array.from({length:35},(_,i)=>i)];
+  if(key.startsWith("wound-"))return [size,Array.from({length:46},(_,i)=>i)];
+  return [size,Array.from({length:total},(_,i)=>i)];
+}
+async function checkZip(file,expectedId,currentOnly=false){
   if(file.size>128*1024*1024)throw problem("zipLarge");
   const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer);
   const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
@@ -40,18 +52,40 @@ async function checkZip(file,expectedId){
   const folder=manifests[0].slice(0,-"sprite-manifest.json".length);
   const expected=structuredClone(LUMA.manifest);
   const dimensions={...LUMA.dimensions};
-  if(!Object.hasOwn(rest.motion ?? {},"health")) {
+  if(!currentOnly && !rest.motion?.health?.wounds) {
+    delete expected.motion.health.wounds;
+    for(const key of ["wound-n","wound-s"]) {
+      delete expected.motion.health.sheets[key];delete expected.motion.special.layouts[key];delete dimensions[key+".webp"];
+    }
+  }
+  if(!currentOnly && !Object.hasOwn(rest.motion ?? {},"health")) {
     delete expected.motion.health;
     delete expected.motion.special.layouts.health;
     delete dimensions["health.webp"];
   }
-  if(!folder.endsWith("assets/"+id+"/")||!equivalent(rest,expected))throw problem("contract");
+  const missing=Object.keys(dimensions).filter(name=>!files.has(folder+name));
+  if(missing.length)throw problem("missingSheets",missing.length,missing.join(", "));
+  if((currentOnly && folder!=="assets/"+id+"/") || !folder.endsWith("assets/"+id+"/")||!equivalent(rest,expected))throw problem("contract");
   let count=0;
+  const board=document.createElement("canvas"),ctx=board.getContext("2d",{willReadFrequently:true});
   for(const [name,[w,h]] of Object.entries(dimensions)){
     const blob=await read(folder+name),sig=new Uint8Array(await blob.slice(0,12).arrayBuffer());
     if(decoder.decode(sig.subarray(0,4))!=="RIFF"||decoder.decode(sig.subarray(8,12))!=="WEBP")throw problem("webp" ,name);
     const pic=await createImageBitmap(blob);
-    try{if(pic.width!==w||pic.height!==h)throw problem("dimensions",name,w,h);}finally{pic.close();}
+    try{
+      if(pic.width!==w||pic.height!==h)throw problem("dimensions",name,w,h);
+      board.width=w;board.height=h;ctx.drawImage(pic,0,0);
+      const px=ctx.getImageData(0,0,w,h).data;
+      const [size,indices]=sheetCells(name,w,h,expected.motion);
+      for(const index of indices) {
+        const x0=(index%(w/size))*size,y0=Math.floor(index/(w/size))*size;
+        let occupied=0;
+        for(let y=y0;y<y0+size && occupied<8;y+=4)for(let x=x0;x<x0+size && occupied<8;x+=4){
+          if(px[(y*w+x)*4+3]>40)occupied++;
+        }
+        if(occupied<8)throw problem("emptyFrame",name,index);
+      }
+    }finally{pic.close();}
     count++;
   }
   return {id,count};
