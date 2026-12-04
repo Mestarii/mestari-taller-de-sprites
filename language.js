@@ -1,6 +1,8 @@
 "use strict";
 let language = "en";
 const messages = {
+  guideDone:["All 20 landmarks confirmed on your character.","Confirmaste los 20 nodos de tu personaje."],
+  guidePending:["Confirm the current landmark, or exit the guide to discard this edit.","Confirma el nodo actual o sal de la guía para descartar este ajuste."],
   spritesSaved:["Sprites-only request downloaded. Attach it with your character image for visual testing.","Ficha de pruebas descargada. Adjúntala con tu imagen para revisar el arte."],
   packSaved:["Full package request downloaded. Attach it with your character image, then check the returned character ZIP below.","Ficha completa descargada. Adjúntala con tu imagen y comprueba abajo el ZIP del personaje."],
   missingSheets:["Missing {0} sheets: {1}","Faltan {0} hojas: {1}"],

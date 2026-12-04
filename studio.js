@@ -2,6 +2,73 @@
 const $=id=>document.getElementById(id);
 const board=$("poseCanvas"),ctx=board.getContext("2d");
 let picture=null, source=null, points={}, generation=0, detection=0, multi=false, result=null, customId=false;
+// Pixel coordinates on the 512 × 512 front-view example; never exported.
+const guideLandmarks = [
+  ["crown",244,23],["head",246,119],
+  ["shoulderL",303,162],["shoulderR",174,166],["torso",247,202],
+  ["elbowL",310,229],["elbowR",153,242],["pelvis",242,280],
+  ["wristL",326,224],["wristR",146,291],["handL",340,227],["handR",148,309],
+  ["hipL",270,285],["hipR",215,289],["kneeL",273,369],["kneeR",211,372],
+  ["ankleL",286,440],["ankleR",200,443],["footL",294,488],["footR",191,489]
+];
+let guideStep = -1, draftPoint = null;
+function selectedPoint() {
+  return (guideStep >= 0 && draftPoint) || points[$("joint").value];
+}
+function renderGuide() {
+  const active=guideStep>=0;
+  $("startGuide").disabled=!picture || multi;
+  $("startGuide").hidden=active;
+  $("nodeGuide").hidden=$("guideControls").hidden=!active;
+  $("joint").disabled=$("retry").disabled=active;
+  $("occlude").disabled=active || FRAME_REQUIRED.has($("joint").value);
+  $("board").closest(".columns").classList.toggle("guiding",active);
+  if(!active)return;
+  const [key,x,y]=guideLandmarks[guideStep];
+  const point=selectedPoint(),required=FRAME_REQUIRED.has(key);
+  $("guideProgress").textContent=choose("Luma · Landmark ","Luma · Nodo ")+(guideStep+1)+choose(" of "," de ")+guideLandmarks.length;
+  $("guideJoint").textContent=jointName(key);
+  $("guideMarker").style.left=(100*x/512)+"%";
+  $("guideMarker").style.top=(100*y/512)+"%";
+  $("guideHidden").disabled=required;
+  $("confirmNode").disabled=!point || (required && (point.hidden || point.x<=0 || point.y<=0 || point.x>=1 || point.y>=1));
+  $("guideHint").textContent=point?.hidden
+    ? choose("Marked as hidden. Confirm, or click your illustration to place it.","Marcado como oculto. Confirma o haz clic en tu ilustración para colocarlo.")
+    : choose("Click your illustration to place or adjust this landmark, then choose Confirm.","Haz clic en tu ilustración para colocar o ajustar este nodo y pulsa Confirmar.");
+}
+function selectGuideStep(index) {
+  guideStep=index;
+  draftPoint=null;
+  $("joint").value=guideLandmarks[index][0];
+  updateParts();
+}
+function leaveGuide() {
+  guideStep=-1;draftPoint=null;
+  updateParts();
+}
+$("startGuide").onclick=()=>{
+  if(!picture || multi)return;
+  selectGuideStep(0);
+  $("editorPair").scrollIntoView({block:"nearest"});
+  board.focus({preventScroll:true});
+};
+$("guideHidden").onclick=()=>{
+  if(guideStep<0 || FRAME_REQUIRED.has($("joint").value))return;
+  draftPoint={hidden:true,source:"manual"};invalidate();updateParts();
+};
+$("confirmNode").onclick=()=>{
+  if(guideStep<0 || $("confirmNode").disabled)return;
+  if(draftPoint){points[$("joint").value]=draftPoint;invalidatePose();}
+  if(guideStep+1<guideLandmarks.length){
+    selectGuideStep(guideStep+1);
+    board.focus({preventScroll:true});
+  }else{
+    leaveGuide();
+    $("complete").checked=true;invalidate();message("guideDone");
+    $("startGuide").focus({preventScroll:true});
+  }
+};
+$("endGuide").onclick=()=>{leaveGuide();$("startGuide").focus({preventScroll:true});};
 function invalidate(){result=null;notices.delete("feedback");$("result").hidden=true;$("feedback").textContent="";}
 function invalidatePose(){invalidate();$("complete").checked=false;}
 function message(key){notice("status",key);}
@@ -16,6 +83,7 @@ function updateParts(){
   $("count").textContent=translated("count",Object.keys(points).length,ANATOMY.length);
   $("occlude").disabled=FRAME_REQUIRED.has($("joint").value);
   $("activeJoint").textContent=translated("selected",$("joint").selectedOptions[0].text);
+  renderGuide();
   draw();
 }
 function draw(){
@@ -23,18 +91,21 @@ function draw(){
   ctx.clearRect(0,0,board.width,board.height);ctx.drawImage(picture,0,0,board.width,board.height);
   const scale=Math.max(board.width,board.height)/570;
   ctx.lineWidth=Math.max(.7,2*scale);ctx.strokeStyle="#52e1ad";
+  const key=$("joint").value;
+  const displayed=guideStep>=0 && draftPoint ? {...points,[key]:draftPoint} : points;
   for(const [a,b] of BONES){
-    const p=points[a],q=points[b];if(!p||!q||p.hidden||q.hidden)continue;
+    const p=displayed[a],q=displayed[b];if(!p||!q||p.hidden||q.hidden)continue;
     ctx.beginPath();ctx.moveTo(p.x*board.width,p.y*board.height);ctx.lineTo(q.x*board.width,q.y*board.height);ctx.stroke();
   }
-  for(const [key,p] of Object.entries(points)){
+  for(const [key,p] of Object.entries(displayed)){
     if(p.hidden)continue;
     const active=key===$("joint").value;
-    ctx.fillStyle=active?"#ffca53":"#f4ffe6";ctx.strokeStyle="#173f35";
+    ctx.fillStyle=active?(guideStep>=0?"#ff36bb":"#ffca53"):"#f4ffe6";ctx.strokeStyle="#173f35";
     ctx.beginPath();ctx.arc(p.x*board.width,p.y*board.height,(active?6:3.7)*scale,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
 }
 function nextMissing(){
+  if(guideStep>=0){updateParts();return;}
   const missing=ANATOMY.find(([key])=>!points[key]);
   if(missing)$("joint").value=missing[0];
   updateParts();
@@ -42,13 +113,15 @@ function nextMissing(){
 function setPoint(x,y,advance){
   if(!picture || multi)return;
   const norm=v=>+Math.max(0,Math.min(1,v)).toFixed(4);
-  points[$("joint").value]={x:norm(x),y:norm(y),source:"manual"};invalidatePose();
+  const point={x:norm(x),y:norm(y),source:"manual"};
+  if(guideStep>=0){draftPoint=point;invalidate();updateParts();return;}
+  points[$("joint").value]=point;invalidatePose();
   if(advance)nextMissing();else updateParts();
 }
 board.onclick=e=>{const b=board.getBoundingClientRect();setPoint((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,true);};
 board.onkeydown=e=>{
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
-  e.preventDefault();const p=points[$("joint").value];setPoint((p?.x??.5)+delta[0]/board.width*(e.shiftKey?8:1),(p?.y??.5)+delta[1]/board.height*(e.shiftKey?8:1),false);
+  e.preventDefault();const p=selectedPoint();setPoint((p?.x??.5)+delta[0]/board.width*(e.shiftKey?8:1),(p?.y??.5)+delta[1]/board.height*(e.shiftKey?8:1),false);
 };
 $("joint").onchange=updateParts;
 $("occlude").onclick=()=>{const key=$("joint").value;if(multi||FRAME_REQUIRED.has(key))return;points[key]={hidden:true,source:"manual"};invalidatePose();nextMissing();};
@@ -59,7 +132,7 @@ async function analyze(){
   try{
     const answer=await detectAnatomy(img);
     if(sequence!==detection||revision!==generation)return;
-    if(answer.count>1){multi=true;invalidatePose();notice("feedback","multiple");message("multiple");return;}
+    if(answer.count>1){multi=true;leaveGuide();invalidatePose();notice("feedback","multiple");message("multiple");return;}
     multi=false;
     for(const [key,p] of Object.entries(answer.points))if(!points[key])points[key]=p;
     if(answer.count===1){message("proposed");if(result)generate(false);}
@@ -72,7 +145,7 @@ async function analyze(){
 $("retry").onclick=analyze;
 async function loadImage(file){
   const filename=file.name;
-  const revision=++generation;detection++;picture=null;points={};source=null;multi=false;invalidatePose();
+  const revision=++generation;detection++;picture=null;points={};source=null;multi=false;leaveGuide();invalidatePose();
   $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("placeholder").hidden=false;message("imageLoading");
   $("name").value="";$("pid").value="";$("grip").value="";customId=false;
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)){message("fileType");return;}
@@ -96,6 +169,7 @@ $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=
 for(const id of ["grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
 function checkedRequest(){
   if(multi)throw problem("multiple");
+  if(guideStep>=0 && draftPoint)throw problem("guidePending");
   if(!source)throw problem("oneFigure");
   const missing=ANATOMY.filter(([k])=>!points[k]);
 

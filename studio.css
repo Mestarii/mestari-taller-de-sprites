@@ -14,3 +14,17 @@ header nav{display:flex;align-items:center;gap:16px}#language{color:#f8f3e4;bord
 @keyframes walk-frames{to{transform:translateX(-100%)}}
 .preview-tools a{font-size:13px}.preview-tools label:not(.button){margin:0}.preview-tools select{width:auto;font-size:13px;padding:4px}
 #feedback:not(:empty){border-left:3px solid var(--gold);padding:8px 12px;background:#f2eddb}
+#editorPair{display:flex;flex:1;min-width:0}
+#editorPair #board{min-width:0}
+.columns.guiding .plate{grid-column:1/-1}
+.columns.guiding aside{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+.guiding #editorPair{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:stretch;gap:16px;margin:14px 0}
+.guiding #board{margin:0}
+#nodeGuide{min-width:0;padding:16px;border:1px solid var(--line);border-radius:6px;background:#f4f0df;text-align:center;align-self:center}
+#nodeGuide h2{margin:0;font-size:clamp(17px,2.4vw,26px)}
+.guide-figure{position:relative;max-width:330px;margin:12px auto;line-height:0}
+.guide-figure img{width:100%;height:auto}
+#guideMarker{position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border:3px solid #24152b;border-radius:50%;background:#ff36bb;box-shadow:0 0 0 2px white;pointer-events:none}
+#guideMarker::after{content:"";position:absolute;inset:3px;background:white;border-radius:50%}
+#guideControls .actions{margin-bottom:0}
+@media(max-width:760px){.columns.guiding aside{grid-template-columns:1fr}.guiding #editorPair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px}.guiding #board{min-height:160px;padding:2px}.guiding .plate{padding:9px}#nodeGuide{padding:8px 3px}#nodeGuide small{font-size:11px}#guideMarker{width:13px;height:13px;border-width:2px}}
