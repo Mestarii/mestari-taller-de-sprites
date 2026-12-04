@@ -59,9 +59,10 @@ async function analyze(){
   try{
     const answer=await detectAnatomy(img);
     if(sequence!==detection||revision!==generation)return;
-    if(answer.count>1){multi=true;invalidatePose();message("multiple");return;}
+    if(answer.count>1){multi=true;invalidatePose();notice("feedback","multiple");message("multiple");return;}
+    multi=false;
     for(const [key,p] of Object.entries(answer.points))if(!points[key])points[key]=p;
-    if(answer.count===1){invalidatePose();message("proposed");}
+    if(answer.count===1){message("proposed");if(result)generate(false);}
     else message("noFigure");
     nextMissing();
   }catch{
@@ -91,27 +92,46 @@ async function loadImage(url,filename,revoke=false,example=false){
       message("example");
       $("demoOriginal").hidden=false;
     }
-    updateParts();nextMissing();if(!example)await analyze();
+    updateParts();nextMissing();if(!example)void analyze();
   }catch{if(revision===generation)message("readImage");}
   finally{if(revoke)URL.revokeObjectURL(url);}
 }
-$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){message("fileType");return;}loadImage(URL.createObjectURL(f),f.name,true);};
-$("demo").onclick=()=>loadImage("assets/luma.webp","luma.webp",false,true);
+$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){message("fileType");return;}opening=loadImage(URL.createObjectURL(f),f.name,true);};
+$("demo").onclick=()=>opening=loadImage("assets/luma.webp","luma.webp",false,true);
 function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
 for(const id of ["grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
 function checkedRequest(){
-  if(!source||multi)throw problem("oneFigure");
+  if(multi)throw problem("multiple");
+  if(!source)throw problem("oneFigure");
   const missing=ANATOMY.filter(([k])=>!points[k]);
-  if(missing.length)throw problem("missing",()=>missing.map(([k])=>jointName(k)).join(", "));
+
   for(const key of FRAME_REQUIRED){
-    const p=points[key];if(p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1)throw problem("cropped");
+    const p=points[key];if(p && (p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1))throw problem("cropped");
   }
-  if(!$("complete").checked)throw problem("confirm");
-  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,source,points,grip:$("grip").value.trim()});
+  const reviewed=$("complete").checked && missing.length===0;
+  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,source,points,reviewed,grip:$("grip").value.trim()});
 }
-function generate(){invalidate();try{result=checkedRequest();$("command").value=makeCommand(result);$("result").hidden=false;notice("feedback","ready");}catch(e){notice("feedback",e.key,...(e.args??[]));}}
-$("generate").onclick=generate;
+function generate(focusResult=true){
+  invalidate();
+  try{
+    result=checkedRequest();
+    $("command").value=makeCommand(result);
+    $("result").hidden=false;
+    notice("feedback",result.reviewed?"ready":"draftReady");
+    if(focusResult){$("command").focus();$("command").scrollIntoView({block:"nearest"});}
+  }catch(e){
+    notice("feedback",e.key??"buildError",...(e.args??[]));
+    if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
+  }
+}
+function buildFromCurrentReference(){
+  if(source)return generate();
+  const request=opening;
+  request.then(()=>{if(request===opening)generate();});
+}
+$("generate").onclick=buildFromCurrentReference;
+$("buildLink").addEventListener("click",buildFromCurrentReference);
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
@@ -126,7 +146,28 @@ $("zip").onchange=async()=>{
   try{const {id,count}=await checkZip(file,$("pid").value.trim());if(revision===zipRevision)notice("zipmsg","zipOK",id,count);}
   catch(e){if(revision===zipRevision)notice("zipmsg",e.key??"badZip",...(e.args??[]));}
 };
+const preview=$("motionPreview");
+const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+let paused=reduced.matches;
+function refreshPreview(){
+  const style=$("format").value, overhead=style==="vtt";
+  const file="luma-"+style+"-walk.webp";
+  preview.dataset.style=style;
+  if($("walkStrip").getAttribute("src")!=="assets/"+file)$("walkStrip").src="assets/"+file;
+  $("walkGuide").href="assets/"+file;$("walkGuide").download=file;
+  $("angleLabel").hidden=overhead;$("previewAngle").hidden=overhead;
+  preview.querySelector(".frame-window").style.setProperty("--row",overhead?"0":$("previewAngle").value);
+  preview.classList.toggle("paused",paused);
+  $("playback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
+}
+$("playback").onclick=()=>{paused=!paused;refreshPreview();};
+$("previewAngle").onchange=refreshPreview;
+$("format").addEventListener("change",()=>{invalidate();refreshPreview();});
+reduced.addEventListener("change",e=>{paused=e.matches;refreshPreview();});
+refreshPreview();
+let opening=loadImage("assets/luma.webp","luma.webp",false,true);
 bindLanguage(()=>{
   if(picture)updateParts();
-  if(result)generate();
+  if(result)generate(false);
+  refreshPreview();
 });

@@ -1,6 +1,8 @@
 "use strict";
 let language = "en";
 const messages = {
+  draftReady:["Prompt ready. It asks the image generator to check the full body and any unconfirmed landmarks before drawing.","Comando listo. Pide a la IA revisar el cuerpo entero y los puntos sin confirmar antes de dibujar."],
+  buildError:["The prompt could not be built. Check the reference and try again.","No se pudo preparar el comando. Revisa la referencia y vuelve a intentar."],
   "imageLoading": [
     "Opening image…",
     "Abriendo imagen…"
@@ -185,7 +187,7 @@ function bindLanguage(onChange) {
     button.lang=choose("es","en");
     for(const render of staticLabels)render();
     const guide=choose("luma-style.webp","luma-estilo.webp");
-    for(const a of document.querySelectorAll("a[download^='luma-']")){
+    for(const a of document.querySelectorAll("a[download='luma-style.webp'],a[download='luma-estilo.webp']")){
       a.href="assets/"+guide;a.download=guide;
       const img=a.querySelector("img");if(img)img.src=a.href;
     }

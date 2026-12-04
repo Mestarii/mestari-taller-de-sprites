@@ -1,12 +1,12 @@
 const PACK_ID=/^[a-z0-9_]{1,80}$/;
 const FORMATS_ES={
-  hd:"TOP-DOWN HD. Reproduce el acabado pictórico de Luma y su cámara cenital de tres cuartos.",
+  hd:"Token top-down ¾ HD de Luma. Reproduce el acabado pictórico de Luma y su cámara cenital de tres cuartos.",
   pixel:"TOP-DOWN pixel. Traduce los materiales y valores de Luma a píxeles limpios, con su cámara cenital de tres cuartos. Conserva las dimensiones finales y amplía por vecino más cercano.",
-  profile:"Sprites 2D de perfil. Usa cámara lateral, conserva la luz, materiales y proporciones de la guía. Adapta las ocho direcciones lógicas al perfil y conserva el lado anatómico del equipo."
+  vtt:"Token top-down VTT. Mira desde arriba hacia el tablero, con la coronilla, los hombros y la mochila dominando la silueta. Conserva el escorzo y la escala que muestra la hoja de movimiento cenital."
 };
 const BRIEF_ES=[
   "Usa la ilustración original para la identidad. Conserva rostro, pelo, anatomía, proporciones, colores locales, silueta, pose de brazos, materiales, accesorios, mano dominante y sujeciones en todos los cuadros.",
-  "Usa luma-estilo.webp como referencia visual de tratamiento. Iguala trazo pictórico de fantasía, volúmenes modelados, contraste legible a una casilla, perspectiva, escala y luz suave desde arriba. Dibuja únicamente el vestuario y equipo del personaje de entrada.",
+  "Usa luma-estilo.webp como referencia visual de tratamiento. Iguala trazo pictórico de fantasía, volúmenes modelados, contraste legible a una casilla, y luz suave desde arriba. Toma el ángulo de cámara, la escala y el acabado final de la referencia de movimiento seleccionada. Dibuja únicamente el vestuario y equipo del personaje de entrada.",
   "Interpreta las coordenadas como fracciones de la imagen original con origen arriba a la izquierda. Los lados son anatómicos. Conserva las oclusiones. Sigue cada cadena hombro–codo–muñeca–mano y cadera–rodilla–tobillo–pie. Comprueba dedos, agarre y peso sobre la planta. Una articulación oculta admite solo una inferencia conservadora a partir de la figura.",
   "Empieza con una maestra PNG de cuerpo completo con alfa y margen para accesorios. Valida frente, perfil y espalda antes de producir el resto. Pose completa dibujada en cada clave, apoyos estables y paso alternado. Mantén mismo encuadre entre hojas. En la maestra 512 × 512, altura visible aproximada del 92 % y pies cerca de Y=492, ajustando para mantener alas y equipo completos. Sin sombra de suelo horneada, fondo, cuadrícula, etiquetas ni recortes.",
   "Movimiento en N, NE, E, SE, S, SO, O y NO. Norte y diagonales norte muestran la espalda; E y O avanzan de lado. Cada hoja direccional usa 7 columnas, celdas de 256. Índices desde cero en orden de lectura: 0–7 marcha/carrera continua; 8–15 sigilo agachado; 16 reposo direccional; 20 reposo agachado. Deja transparentes las celdas sin uso. Conserva las cadencias del manifiesto.",
@@ -19,13 +19,13 @@ const BRIEF_ES=[
 ];
 
 const FORMATS_EN={
-  hd:"Top-down HD. Match Luma’s painted finish and overhead three-quarter camera.",
+  hd:"Top-down token ¾ HD · Luma. Match Luma’s painted finish and overhead three-quarter camera.",
   pixel:"Top-down pixel art. Translate Luma’s materials and values into clean pixel clusters using the overhead three-quarter camera. Preserve the final dimensions and upscale with nearest-neighbor sampling.",
-  profile:"2D side view. Use a side camera and keep the guide’s lighting, materials and proportions. Adapt all eight logical directions to the side view and keep equipment on the correct anatomical side."
+  vtt:"Top-down token VTT. Look down onto the miniature, with the crown, shoulders and pack dominating the silhouette. Follow the foreshortening and scale of the overhead motion sheet."
 };
 const BRIEF_EN=[
   "Use the uploaded character illustration for identity. Keep facial features, hair, proportions, silhouette, local colors, materials, accessories, resting arm pose, handedness and grip consistent across frames.",
-  "Use luma-style.webp for art direction. Match the painted fantasy finish, modeled volumes, camera angle, scale, soft overhead light and contrast at one grid square. Draw the clothing and equipment shown on the uploaded character.",
+  "Use luma-style.webp for art direction. Match the painted fantasy finish, modeled volumes, soft overhead light and contrast at one grid square. Match camera angle, scale and final rendering to the selected motion reference. Draw the clothing and equipment shown on the uploaded character.",
   "Read the reviewed coordinates as fractions of the original image, measured from the top left. Left and right belong to the character. Respect occlusion. Trace each shoulder–elbow–wrist–hand and hip–knee–ankle–foot chain. Check finger placement, grip and the weight on each sole. Infer an obscured joint conservatively from the visible anatomy.",
   "Begin with a full-body transparent PNG master with room for equipment. Check front, side and rear views before making the remaining art. Draw a complete pose for each keyframe with stable foot contacts and alternating support. Keep framing consistent. On a 512 × 512 master, aim for about 92% visible height and resting feet near Y=492. Allow room for wings and gear. Keep the background transparent and clear of baked ground shadows, grids and labels.",
   "Build movement for N, NE, E, SE, S, SW, W and NW. Show the back when moving north and on both northern diagonals. Show pure sideways travel east and west. Each directional sheet has seven columns of 256 px cells. In zero-based reading order, use 0–7 for the walking/running cycle, 8–15 for crouched movement, 16 for directional idle and 20 for crouched idle. Leave unused cells transparent. Preserve the manifest timings.",
@@ -36,22 +36,25 @@ const BRIEF_EN=[
   "Deliver transparent WebP sheets and sprite-manifest.json matching the contract. The combat clip indices are zero-based. Match the exact grid, order, file names and timings. Inspect anatomy and continuity at one grid square. Verify files and anchors and separately report any actual Foundry playback test.",
   "If the generation budget is limited, work in batches from the same master. Begin with idle, movement, damage, knockdown, a condition and one spell. Follow with the remaining directions, stealth, conditions, combat and magic. List completed and pending sheets. Assemble the final ZIP once all sheets are complete."
 ];
-function makeRequest({id,name,format,variation,source,points,grip}) {
+function makeRequest({id,name,format,variation,source,points,grip,reviewed}) {
   const formats=choose(FORMATS_EN,FORMATS_ES);
   if(!PACK_ID.test(id)||!name.trim()||!formats[format])throw problem("invalid");
-  const anatomy=ANATOMY.map(([key])=>({key,label:jointName(key),...points[key]}));
+  const anatomy=ANATOMY.map(([key])=>({key,label:jointName(key),...(points[key]??{source:"unplaced"})}));
   const manifest={...LUMA.manifest,id,label:name.trim()};
   return {schema:"mestari-sprite-request/v1",module:"0.6.0",language,source,styleGuide:choose("luma-style.webp","luma-estilo.webp"),
-    presentation:formats[format],variation,grip,anatomy,brief:choose(BRIEF_EN,BRIEF_ES),dimensions:LUMA.dimensions,conditionRows:LUMA.statusRows,manifest};
+    motionGuide:"luma-"+format+"-walk.webp",style:format,reviewed,presentation:formats[format],variation,grip,anatomy,brief:choose(BRIEF_EN,BRIEF_ES),dimensions:LUMA.dimensions,conditionRows:LUMA.statusRows,manifest};
 }
 function makeCommand(r) {
   const t=(en,es)=>r.language==="en"?en:es;
-  const points=r.anatomy.map(p=>p.label+" = "+(p.hidden?t("hidden","oculta"):p.x+", "+p.y)).join(" | ");
+  const points=r.anatomy.map(p=>p.label+" = "+(p.source==="unplaced"?t("locate on original","ubicar en el original"):p.hidden?t("hidden","oculta"):p.x+", "+p.y)).join(" | ");
   const lines=Object.entries(r.dimensions).map(([file,size])=>file+" "+size.join(" × "));
   return [t("Generate the complete sprite package for ","Genera el paquete completo de sprites para ")+r.manifest.label+" (ID "+r.manifest.id+t(") in ",") en ")+"Mestari’s Sprite Studio 0.6.0.",
     t("Attachments: ","Adjuntos: ")+r.source.filename+t(" (character, "," (personaje, ")+r.source.width+" × "+r.source.height+t(") and ",") y ")+r.styleGuide+t(" (art direction)."," (dirección de arte)."),
+    t("Motion attachment: ","Referencia de movimiento: ")+r.motionGuide+".",
     r.presentation,t("Resting pose: ","Postura: ")+r.variation+".",r.grip?t("Hands and equipment: ","Manos y equipo: ")+r.grip:"",
-    t("Reviewed anatomy map: ","Mapa anatómico revisado: ")+points,...r.brief,
+    r.reviewed?t("Reviewed anatomy map: ","Mapa anatómico revisado: ")+points:
+      t("Preflight before drawing: inspect the original for one whole figure, including crown and both soles. If cropped, ask for a full-body reference. Locate missing landmarks from the image and verify suggested coordinates, handedness, grips and foot contacts. Mark genuinely obscured joints as hidden. Available landmarks: ",
+        "Antes de dibujar, comprueba en el original que hay una sola figura completa, desde la coronilla hasta ambas suelas. Si está recortada, pide una referencia completa. Ubica los puntos pendientes en la imagen y comprueba las coordenadas propuestas, la lateralidad, los agarres y los apoyos. Marca como ocultas las articulaciones que realmente no se ven. Puntos disponibles: ")+points,...r.brief,
     t("Files and final dimensions:\n","Archivos y dimensiones finales:\n")+lines.join("\n"),
     t("Condition rows (zero-based indices):\n","Filas de condiciones (índices desde cero):\n")+JSON.stringify(r.conditionRows),
     t("ZIP layout: assets/","Estructura del ZIP: assets/")+r.manifest.id+t("/ contains the sheets and sprite-manifest.json. Manifest contents:\n","/ contiene las hojas y sprite-manifest.json. Contenido del manifiesto:\n")+JSON.stringify(r.manifest)].filter(Boolean).join("\n\n");

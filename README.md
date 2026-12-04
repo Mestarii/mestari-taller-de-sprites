@@ -2,9 +2,9 @@
 
 [Open the workshop on GitHub Pages](https://mestarii.github.io/mestari-taller-de-sprites/).
 
-1. Upload a full-body reference of one character. The crown and both soles should fit inside the frame. Choose **Try with Luma** to explore a reviewed example.
+1. Upload a full-body reference of one character. The crown and both soles should fit inside the frame. The workshop opens with Luma as a ready-to-use example. **Try with Luma** restores it after uploading your own character.
 2. Review the suggested landmarks on the character. Correct a misplaced hand or foot, mark obscured joints and place the crown manually. Left and right refer to the character’s anatomy. Automatic detection downloads MediaPipe in the browser. Manual placement also works offline.
-3. Choose the sprite style and resting pose, confirm the framing, and select **Build prompt**. Attach the original illustration and the downloadable Luma style guide in the AI session. The prompt includes the pose, sheet layouts and manifest. The request JSON and manifest can also be downloaded separately.
+3. Choose **Top-down token ¾ HD · Luma**, **Pixel · top-down token** or **Top-down token VTT · overhead**. The motion panel previews the selected walk. Choose the resting pose and select **Build prompt**. A partially reviewed reference produces a prompt requesting an anatomy and full-body check before drawing. Attach the original illustration, downloadable Luma style guide and the selected motion reference in the AI session. The prompt includes the pose, sheet layouts and manifest. The request JSON and manifest can also be downloaded separately.
 4. Select **Español** or **English** to switch the interface, guide and prompt in place. Character names, IDs, equipment notes and reviewed landmarks are preserved.
 5. Check the returned ZIP against the Luma 0.6.0 manifest and 31 WebP files. Actual playback and timing are tested on a Foundry scene. Version 0.6.0 lists Luma in its selector; additional characters need registration in the module.
 
