@@ -38,9 +38,16 @@ async function checkZip(file,expectedId){
   const manifest=JSON.parse(await (await read(manifests[0])).text()),{id,label,...rest}=manifest;
   if(typeof id!=="string"||!PACK_ID.test(id)||!label|| (expectedId && expectedId!==id))throw problem("wrongId",String(id));
   const folder=manifests[0].slice(0,-"sprite-manifest.json".length);
-  if(!folder.endsWith("assets/"+id+"/")||!equivalent(rest,LUMA.manifest))throw problem("contract");
+  const expected=structuredClone(LUMA.manifest);
+  const dimensions={...LUMA.dimensions};
+  if(!Object.hasOwn(rest.motion ?? {},"health")) {
+    delete expected.motion.health;
+    delete expected.motion.special.layouts.health;
+    delete dimensions["health.webp"];
+  }
+  if(!folder.endsWith("assets/"+id+"/")||!equivalent(rest,expected))throw problem("contract");
   let count=0;
-  for(const [name,[w,h]] of Object.entries(LUMA.dimensions)){
+  for(const [name,[w,h]] of Object.entries(dimensions)){
     const blob=await read(folder+name),sig=new Uint8Array(await blob.slice(0,12).arrayBuffer());
     if(decoder.decode(sig.subarray(0,4))!=="RIFF"||decoder.decode(sig.subarray(8,12))!=="WEBP")throw problem("webp" ,name);
     const pic=await createImageBitmap(blob);

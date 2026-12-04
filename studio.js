@@ -129,8 +129,8 @@ function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 $("copy").onclick=async()=>{if(!result)return;try{await navigator.clipboard.writeText($("command").value);notice("feedback","copied");}catch{$("command").select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}};
-$("txt").onclick=()=>result&&save($("command").value,result.manifest.id+choose("-motion-v2-prompt.txt","-movimiento-v2-pedido.txt"),"text/plain;charset=utf-8");
-$("json").onclick=()=>result&&save(JSON.stringify(result,null,2),result.manifest.id+choose("-motion-v2-request.json","-movimiento-v2-ficha.json"),"application/json");
+$("txt").onclick=()=>result&&save($("command").value,result.manifest.id+choose("-motion-v3-prompt.txt","-movimiento-v3-pedido.txt"),"text/plain;charset=utf-8");
+$("json").onclick=()=>result&&save(JSON.stringify(result,null,2),result.manifest.id+choose("-motion-v3-request.json","-movimiento-v3-ficha.json"),"application/json");
 $("manifest").onclick=()=>result&&save(JSON.stringify(result.manifest,null,2),"sprite-manifest.json","application/json");
 let zipRevision=0;
 $("zip").onchange=async()=>{

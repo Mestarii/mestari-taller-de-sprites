@@ -178,6 +178,10 @@ const LUMA = {
           "dodge": {
             "cell": 256,
             "columns": 4
+          },
+          "health": {
+            "columns": 6,
+            "cell": 256
           }
         }
       },
@@ -382,6 +386,253 @@ const LUMA = {
           "s": "live-s",
           "n": "live-n"
         }
+      },
+      "health": {
+        "sheets": {
+          "health": "health.webp"
+        },
+        "sheet": "health",
+        "hits": [
+          [
+            [
+              16,
+              65
+            ],
+            [
+              0,
+              155
+            ],
+            [
+              16,
+              95
+            ]
+          ],
+          [
+            [
+              17,
+              65
+            ],
+            [
+              1,
+              155
+            ],
+            [
+              17,
+              95
+            ]
+          ],
+          [
+            [
+              18,
+              65
+            ],
+            [
+              2,
+              155
+            ],
+            [
+              18,
+              95
+            ]
+          ]
+        ],
+        "woundedIdle": [
+          [
+            3,
+            360
+          ],
+          [
+            24,
+            200
+          ],
+          [
+            33,
+            200
+          ],
+          [
+            34,
+            200
+          ],
+          [
+            19,
+            460
+          ],
+          [
+            34,
+            250
+          ],
+          [
+            33,
+            250
+          ],
+          [
+            24,
+            250
+          ],
+          [
+            3,
+            330
+          ]
+        ],
+        "idleMs": 2500,
+        "gestures": [
+          [
+            [
+              3,
+              90
+            ],
+            [
+              20,
+              180
+            ],
+            [
+              4,
+              650
+            ],
+            [
+              20,
+              235
+            ],
+            [
+              3,
+              155
+            ]
+          ],
+          [
+            [
+              3,
+              90
+            ],
+            [
+              21,
+              180
+            ],
+            [
+              5,
+              740
+            ],
+            [
+              21,
+              235
+            ],
+            [
+              3,
+              155
+            ]
+          ],
+          [
+            [
+              3,
+              90
+            ],
+            [
+              22,
+              180
+            ],
+            [
+              6,
+              830
+            ],
+            [
+              22,
+              235
+            ],
+            [
+              3,
+              155
+            ]
+          ],
+          [
+            [
+              3,
+              90
+            ],
+            [
+              23,
+              180
+            ],
+            [
+              7,
+              920
+            ],
+            [
+              23,
+              235
+            ],
+            [
+              3,
+              155
+            ]
+          ]
+        ],
+        "waitMs": [
+          4000,
+          12000
+        ],
+        "fall": [
+          [
+            8,
+            105
+          ],
+          [
+            9,
+            110
+          ],
+          [
+            10,
+            120
+          ],
+          [
+            11,
+            160
+          ]
+        ],
+        "supine": [
+          [
+            11,
+            770
+          ],
+          [
+            13,
+            105
+          ],
+          [
+            11,
+            275
+          ],
+          [
+            12,
+            1280
+          ],
+          [
+            13,
+            90
+          ],
+          [
+            11,
+            1080
+          ]
+        ],
+        "breathMs": 3600,
+        "rise": [
+          [
+            11,
+            180
+          ],
+          [
+            14,
+            270
+          ],
+          [
+            15,
+            320
+          ],
+          [
+            8,
+            145
+          ]
+        ],
+        "mirrorOffset": 17
       }
     }
   },
@@ -509,10 +760,17 @@ const LUMA = {
     "w.webp": [
       1792,
       768
+    ],
+    "health.webp": [
+      1536,
+      1536
     ]
   },
   "statusRows": {
     "status-ground.webp": {
+      "0": [
+        "prone"
+      ],
       "1": [
         "dead",
         "dead-outline",
@@ -521,34 +779,21 @@ const LUMA = {
       ],
       "2": [
         "sleeping"
-      ],
-      "0": [
-        "prone"
       ]
     },
     "status-control.webp": {
-      "2": [
-        "petrified",
-        "paralyzed"
+      "0": [
+        "grappled"
       ],
       "1": [
         "restrained"
       ],
-      "0": [
-        "grappled"
+      "2": [
+        "petrified",
+        "paralyzed"
       ]
     },
     "status-tactics.webp": {
-      "2": [
-        "suffocation",
-        "silenced"
-      ],
-      "1": [
-        "falling",
-        "flying",
-        "hovering",
-        "ethereal"
-      ],
       "0": [
         "cover-total",
         "cover-three-quarters",
@@ -558,16 +803,26 @@ const LUMA = {
         "invisible",
         "burrowing",
         "no-opportunity-attacks"
+      ],
+      "1": [
+        "falling",
+        "flying",
+        "hovering",
+        "ethereal"
+      ],
+      "2": [
+        "suffocation",
+        "silenced"
       ]
     },
     "status-mind.webp": {
+      "0": [
+        "charmed"
+      ],
       "1": [
         "stunned",
         "incapacitated",
         "no-reactions"
-      ],
-      "0": [
-        "charmed"
       ],
       "2": [
         "concentrating",
@@ -577,23 +832,18 @@ const LUMA = {
       ]
     },
     "status-senses.webp": {
-      "2": [
-        "frightened",
-        "surprised"
-      ],
       "0": [
         "blinded"
       ],
       "1": [
         "deafened"
+      ],
+      "2": [
+        "frightened",
+        "surprised"
       ]
     },
     "status-vital.webp": {
-      "2": [
-        "burning",
-        "bleeding",
-        "bloodied"
-      ],
       "0": [
         "poisoned",
         "diseased",
@@ -612,6 +862,11 @@ const LUMA = {
         "heavily-encumbered",
         "exceeding-carrying-capacity",
         "encumbered"
+      ],
+      "2": [
+        "burning",
+        "bleeding",
+        "bloodied"
       ]
     }
   }
