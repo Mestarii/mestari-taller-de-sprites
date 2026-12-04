@@ -27,10 +27,6 @@ const messages = {
     "Automatic detection is unavailable. Place the landmarks manually or try again when connected.",
     "Detección automática no disponible. Puedes situar cada parte sobre la figura o volver a intentar con conexión."
   ],
-  "example": [
-    "These landmarks were reviewed on this illustration of Luma. Adjust them or run detection again.",
-    "Ejemplo con puntos revisados sobre esta ilustración de Luma. Puedes ajustarlos o volver a detectar."
-  ],
   "readImage": [
     "The image could not be opened. Try a PNG, JPG or WebP file.",
     "No se pudo leer la imagen. Prueba con un archivo PNG, JPG o WebP."
@@ -187,10 +183,7 @@ function bindLanguage(onChange) {
     button.lang=choose("es","en");
     for(const render of staticLabels)render();
     const guide=choose("luma-style.webp","luma-estilo.webp");
-    for(const a of document.querySelectorAll("a[download='luma-style.webp'],a[download='luma-estilo.webp']")){
-      a.href="assets/"+guide;a.download=guide;
-      const img=a.querySelector("img");if(img)img.src=a.href;
-    }
+    document.getElementById("styleExample").src="assets/"+guide;
     onChange();
     for(const [target,render] of notices)document.getElementById(target).textContent=render();
   };

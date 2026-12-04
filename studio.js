@@ -9,7 +9,7 @@ function updateParts(){
   const selected=$("joint").value;
   $("joint").replaceChildren();
   for(const [key] of ANATOMY){
-    const p=points[key],state=p?(p.hidden?choose("hidden","oculta"):p.source==="manual"?choose("adjusted","ajustada"):p.source==="guide"?choose("from guide","de la guía"):choose("detected","detectada")):choose("pending","pendiente");
+    const p=points[key],state=p?(p.hidden?choose("hidden","oculta"):p.source==="manual"?choose("adjusted","ajustada"):choose("detected","detectada")):choose("pending","pendiente");
     $("joint").add(new Option(jointName(key)+" · "+state,key));
   }
   if(selected)$("joint").value=selected;
@@ -70,9 +70,13 @@ async function analyze(){
   }
 }
 $("retry").onclick=analyze;
-async function loadImage(url,filename,revoke=false,example=false){
+async function loadImage(file){
+  const filename=file.name;
   const revision=++generation;detection++;picture=null;points={};source=null;multi=false;invalidatePose();
-  $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("demoOriginal").hidden=true;$("placeholder").hidden=false;message("imageLoading");
+  $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("placeholder").hidden=false;message("imageLoading");
+  $("name").value="";$("pid").value="";$("grip").value="";customId=false;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){message("fileType");return;}
+  const url=URL.createObjectURL(file);
   const img=new Image();img.src=url;
   try{
     await img.decode();if(revision!==generation)return;
@@ -82,22 +86,11 @@ async function loadImage(url,filename,revoke=false,example=false){
     $("placeholder").hidden=true;board.hidden=false;$("activeJoint").hidden=false;$("review").hidden=false;
     const name=filename.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ");
     $("name").value=name.slice(0,90);customId=false;updateId();
-    if(example){
-      // Coordinates reviewed on the specific bundled 512 px artwork.
-      const sample={crown:[244,21],head:[245,124],torso:[237,206],pelvis:[237,279],
-        shoulderL:[299,167],elbowL:[308,230],wristL:[328,224],handL:[342,225],hipL:[264,279],kneeL:[275,377],ankleL:[283,449],footL:[291,483],
-        shoulderR:[178,164],elbowR:[155,240],wristR:[147,291],handR:[149,310],hipR:[210,282],kneeR:[207,380],ankleR:[199,449],footR:[192,484]};
-      for(const [key,[x,y]] of Object.entries(sample))points[key]={x:x/512,y:y/512,source:"guide"};
-      $("name").value="Luma Vale";updateId();
-      message("example");
-      $("demoOriginal").hidden=false;
-    }
-    updateParts();nextMissing();if(!example)void analyze();
+    updateParts();nextMissing();void analyze();
   }catch{if(revision===generation)message("readImage");}
-  finally{if(revoke)URL.revokeObjectURL(url);}
+  finally{URL.revokeObjectURL(url);}
 }
-$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){message("fileType");return;}opening=loadImage(URL.createObjectURL(f),f.name,true);};
-$("demo").onclick=()=>opening=loadImage("assets/luma.webp","luma.webp",false,true);
+$("file").onchange=()=>{const f=$("file").files[0];if(f)opening=loadImage(f);};
 function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
 for(const id of ["grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
@@ -154,7 +147,6 @@ function refreshPreview(){
   const file="luma-"+style+"-walk.webp";
   preview.dataset.style=style;
   if($("walkStrip").getAttribute("src")!=="assets/"+file)$("walkStrip").src="assets/"+file;
-  $("walkGuide").href="assets/"+file;$("walkGuide").download=file;
   $("angleLabel").hidden=overhead;$("previewAngle").hidden=overhead;
   preview.querySelector(".frame-window").style.setProperty("--row",overhead?"0":$("previewAngle").value);
   preview.classList.toggle("paused",paused);
@@ -165,7 +157,7 @@ $("previewAngle").onchange=refreshPreview;
 $("format").addEventListener("change",()=>{invalidate();refreshPreview();});
 reduced.addEventListener("change",e=>{paused=e.matches;refreshPreview();});
 refreshPreview();
-let opening=loadImage("assets/luma.webp","luma.webp",false,true);
+let opening=Promise.resolve();
 bindLanguage(()=>{
   if(picture)updateParts();
   if(result)generate(false);
