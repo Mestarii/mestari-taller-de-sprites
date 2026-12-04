@@ -1,0 +1,618 @@
+const LUMA = {
+  "manifest": {
+    "format": "mestari-sprite-package/v1",
+    "anchor": {
+      "x": 0.5,
+      "y": 0.96
+    },
+    "canvas": {
+      "width": 512,
+      "height": 512,
+      "format": "webp-or-png"
+    },
+    "clips": {
+      "idle": {
+        "file": "standing.webp",
+        "fps": 1,
+        "loop": true
+      },
+      "run": {
+        "file": "run.webp",
+        "fps": 1,
+        "loop": true
+      },
+      "tired": {
+        "file": "tired.webp",
+        "fps": 1,
+        "loop": true
+      },
+      "hurt": {
+        "file": "hurt.webp",
+        "fps": 1,
+        "loop": false
+      },
+      "down": {
+        "file": "down.webp",
+        "fps": 1,
+        "loop": true
+      },
+      "recover": {
+        "file": "recover.webp",
+        "fps": 1,
+        "loop": false
+      },
+      "condition": {
+        "file": "condition.webp",
+        "fps": 1,
+        "loop": true
+      },
+      "spell_focus": {
+        "file": "spell.webp",
+        "fps": 1,
+        "loop": false,
+        "duration": 700
+      },
+      "spell_healing": {
+        "file": "spell.webp",
+        "fps": 1,
+        "loop": false,
+        "duration": 700
+      },
+      "spell_projectile": {
+        "file": "spell.webp",
+        "fps": 1,
+        "loop": false,
+        "duration": 700
+      },
+      "spell_protection": {
+        "file": "spell.webp",
+        "fps": 1,
+        "loop": false,
+        "duration": 700
+      },
+      "spell_cone": {
+        "file": "spell.webp",
+        "fps": 1,
+        "loop": false,
+        "duration": 700
+      },
+      "spell_summon": {
+        "file": "spell.webp",
+        "fps": 1,
+        "loop": false,
+        "duration": 700
+      }
+    },
+    "motion": {
+      "cell": 320,
+      "columns": 4,
+      "sheets": {
+        "n": "n.webp",
+        "ne": "ne.webp",
+        "e": "e.webp",
+        "se": "se.webp",
+        "s": "s.webp",
+        "sw": "sw.webp",
+        "w": "w.webp",
+        "nw": "nw.webp"
+      },
+      "walk": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "idle": 16,
+      "gestures": [],
+      "postures": {
+        "sheets": {
+          "senses": "status-senses.webp",
+          "control": "status-control.webp",
+          "ground": "status-ground.webp",
+          "vital": "status-vital.webp",
+          "mind": "status-mind.webp",
+          "tactics": "status-tactics.webp",
+          "stone": "stone.webp",
+          "shock": "shock.webp",
+          "live-s": "idle-live-s.webp",
+          "live-n": "idle-live-n.webp"
+        }
+      },
+      "directionalCell": 256,
+      "directionalColumns": 7,
+      "walkCycleMs": 488,
+      "special": {
+        "crouchWalk": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "crouchIdle": 20,
+        "crouchCycleMs": 660,
+        "layouts": {
+          "stone": {
+            "columns": 3,
+            "cell": 320
+          },
+          "shock": {
+            "columns": 4,
+            "cell": 320
+          },
+          "melee": {
+            "cell": 256,
+            "columns": 4
+          },
+          "ranged": {
+            "cell": 256,
+            "columns": 4
+          },
+          "magic1": {
+            "cell": 256,
+            "columns": 4
+          },
+          "magic2": {
+            "cell": 256,
+            "columns": 4
+          },
+          "neutral-focus": {
+            "cell": 512,
+            "columns": 1
+          },
+          "live-s": {
+            "columns": 8,
+            "cell": 256
+          },
+          "live-n": {
+            "columns": 8,
+            "cell": 256
+          },
+          "dodge": {
+            "cell": 256,
+            "columns": 4
+          }
+        }
+      },
+      "combat": {
+        "sheets": {
+          "melee": "combat-melee.webp",
+          "ranged": "combat-ranged.webp",
+          "magic1": "combat-magic1.webp",
+          "magic2": "combat-magic2.webp",
+          "neutral-focus": "spell.webp",
+          "dodge": "combat-dodge.webp"
+        },
+        "clips": {
+          "unarmed": {
+            "sheet": "melee",
+            "frames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "frameMs": 102
+          },
+          "swing": {
+            "sheet": "melee",
+            "frames": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "frameMs": 102
+          },
+          "thrust": {
+            "sheet": "melee",
+            "frames": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "frameMs": 102
+          },
+          "draw": {
+            "sheet": "ranged",
+            "frames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "frameMs": 102
+          },
+          "aim": {
+            "sheet": "ranged",
+            "frames": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "frameMs": 102
+          },
+          "throw": {
+            "sheet": "ranged",
+            "frames": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "frameMs": 102
+          },
+          "abj": {
+            "sheet": "magic1",
+            "frames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "frameMs": 150
+          },
+          "con": {
+            "sheet": "magic1",
+            "frames": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "frameMs": 150
+          },
+          "div": {
+            "sheet": "magic1",
+            "frames": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "frameMs": 150
+          },
+          "enc": {
+            "sheet": "magic1",
+            "frames": [
+              12,
+              13,
+              14,
+              15
+            ],
+            "frameMs": 150
+          },
+          "evo": {
+            "sheet": "magic2",
+            "frames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "frameMs": 150
+          },
+          "ill": {
+            "sheet": "magic2",
+            "frames": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "frameMs": 150
+          },
+          "nec": {
+            "sheet": "magic2",
+            "frames": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "frameMs": 150
+          },
+          "trs": {
+            "sheet": "magic2",
+            "frames": [
+              12,
+              13,
+              14,
+              15
+            ],
+            "frameMs": 150
+          },
+          "focus": {
+            "sheet": "neutral-focus",
+            "frames": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "frameMs": 140
+          },
+          "dodgeGuard": {
+            "sheet": "dodge",
+            "frames": [
+              0,
+              1,
+              2,
+              3,
+              0
+            ],
+            "frameMs": 106
+          },
+          "dodgeJump": {
+            "sheet": "dodge",
+            "frames": [
+              4,
+              5,
+              6,
+              7,
+              4
+            ],
+            "frameMs": 115
+          },
+          "dodgeSlip": {
+            "sheet": "dodge",
+            "frames": [
+              8,
+              9,
+              10,
+              11,
+              8
+            ],
+            "frameMs": 99
+          }
+        }
+      },
+      "neutralIdle": {
+        "levels": 16,
+        "orientations": {
+          "s": "live-s",
+          "n": "live-n"
+        }
+      }
+    }
+  },
+  "dimensions": {
+    "combat-dodge.webp": [
+      1024,
+      768
+    ],
+    "combat-magic1.webp": [
+      1024,
+      1024
+    ],
+    "combat-magic2.webp": [
+      1024,
+      1024
+    ],
+    "combat-melee.webp": [
+      1024,
+      768
+    ],
+    "combat-ranged.webp": [
+      1024,
+      768
+    ],
+    "condition.webp": [
+      512,
+      512
+    ],
+    "down.webp": [
+      512,
+      512
+    ],
+    "e.webp": [
+      1792,
+      768
+    ],
+    "hurt.webp": [
+      512,
+      512
+    ],
+    "idle-live-n.webp": [
+      2048,
+      2048
+    ],
+    "idle-live-s.webp": [
+      2048,
+      2048
+    ],
+    "n.webp": [
+      1792,
+      768
+    ],
+    "ne.webp": [
+      1792,
+      768
+    ],
+    "nw.webp": [
+      1792,
+      768
+    ],
+    "recover.webp": [
+      512,
+      512
+    ],
+    "run.webp": [
+      512,
+      512
+    ],
+    "s.webp": [
+      1792,
+      768
+    ],
+    "se.webp": [
+      1792,
+      768
+    ],
+    "shock.webp": [
+      1280,
+      640
+    ],
+    "spell.webp": [
+      512,
+      512
+    ],
+    "standing.webp": [
+      512,
+      512
+    ],
+    "status-control.webp": [
+      960,
+      960
+    ],
+    "status-ground.webp": [
+      960,
+      960
+    ],
+    "status-mind.webp": [
+      960,
+      960
+    ],
+    "status-senses.webp": [
+      960,
+      960
+    ],
+    "status-tactics.webp": [
+      960,
+      960
+    ],
+    "status-vital.webp": [
+      960,
+      960
+    ],
+    "stone.webp": [
+      960,
+      320
+    ],
+    "sw.webp": [
+      1792,
+      768
+    ],
+    "tired.webp": [
+      512,
+      512
+    ],
+    "w.webp": [
+      1792,
+      768
+    ]
+  },
+  "statusRows": {
+    "status-ground.webp": {
+      "1": [
+        "dead",
+        "dead-outline",
+        "unconscious",
+        "stable"
+      ],
+      "2": [
+        "sleeping"
+      ],
+      "0": [
+        "prone"
+      ]
+    },
+    "status-control.webp": {
+      "2": [
+        "petrified",
+        "paralyzed"
+      ],
+      "1": [
+        "restrained"
+      ],
+      "0": [
+        "grappled"
+      ]
+    },
+    "status-tactics.webp": {
+      "2": [
+        "suffocation",
+        "silenced"
+      ],
+      "1": [
+        "falling",
+        "flying",
+        "hovering",
+        "ethereal"
+      ],
+      "0": [
+        "cover-total",
+        "cover-three-quarters",
+        "cover-half",
+        "dodging",
+        "hiding",
+        "invisible",
+        "burrowing",
+        "no-opportunity-attacks"
+      ]
+    },
+    "status-mind.webp": {
+      "1": [
+        "stunned",
+        "incapacitated",
+        "no-reactions"
+      ],
+      "0": [
+        "charmed"
+      ],
+      "2": [
+        "concentrating",
+        "antimagic",
+        "marked",
+        "transformed"
+      ]
+    },
+    "status-senses.webp": {
+      "2": [
+        "frightened",
+        "surprised"
+      ],
+      "0": [
+        "blinded"
+      ],
+      "1": [
+        "deafened"
+      ]
+    },
+    "status-vital.webp": {
+      "2": [
+        "burning",
+        "bleeding",
+        "bloodied"
+      ],
+      "0": [
+        "poisoned",
+        "diseased",
+        "cursed"
+      ],
+      "1": [
+        "exhaustion",
+        "exhaustion-1",
+        "exhaustion-2",
+        "exhaustion-3",
+        "exhaustion-4",
+        "exhaustion-5",
+        "exhaustion-6",
+        "dehydration",
+        "malnutrition",
+        "heavily-encumbered",
+        "exceeding-carrying-capacity",
+        "encumbered"
+      ]
+    }
+  }
+};
