@@ -2,20 +2,20 @@
 const $=id=>document.getElementById(id);
 const board=$("poseCanvas"),ctx=board.getContext("2d");
 let picture=null, source=null, points={}, generation=0, detection=0, multi=false, result=null, customId=false;
-function invalidate(){result=null;$("result").hidden=true;$("feedback").textContent="";}
+function invalidate(){result=null;notices.delete("feedback");$("result").hidden=true;$("feedback").textContent="";}
 function invalidatePose(){invalidate();$("complete").checked=false;}
-function message(s){$("status").textContent=s;}
+function message(key){notice("status",key);}
 function updateParts(){
   const selected=$("joint").value;
   $("joint").replaceChildren();
-  for(const [key,label] of ANATOMY){
-    const p=points[key],state=p?(p.hidden?"oculta":p.source==="manual"?"ajustada":p.source==="guía"?"de la guía":"detectada"):"pendiente";
-    $("joint").add(new Option(label+" · "+state,key));
+  for(const [key] of ANATOMY){
+    const p=points[key],state=p?(p.hidden?choose("hidden","oculta"):p.source==="manual"?choose("adjusted","ajustada"):p.source==="guide"?choose("from guide","de la guía"):choose("detected","detectada")):choose("pending","pendiente");
+    $("joint").add(new Option(jointName(key)+" · "+state,key));
   }
   if(selected)$("joint").value=selected;
-  $("count").textContent=Object.keys(points).length+" de "+ANATOMY.length+" referencias situadas o identificadas como ocultas.";
+  $("count").textContent=translated("count",Object.keys(points).length,ANATOMY.length);
   $("occlude").disabled=FRAME_REQUIRED.has($("joint").value);
-  $("activeJoint").textContent="Punto seleccionado · "+$("joint").selectedOptions[0].text;
+  $("activeJoint").textContent=translated("selected",$("joint").selectedOptions[0].text);
   draw();
 }
 function draw(){
@@ -55,23 +55,23 @@ $("occlude").onclick=()=>{const key=$("joint").value;if(multi||FRAME_REQUIRED.ha
 async function analyze(){
   if(!picture)return;
   const sequence=++detection,revision=generation,img=picture;
-  message("Analizando la postura… Puedes empezar a colocar puntos sobre la figura.");
+  message("analyzing");
   try{
     const answer=await detectAnatomy(img);
     if(sequence!==detection||revision!==generation)return;
-    if(answer.count>1){multi=true;invalidatePose();message("Se detectaron varias figuras. Elige una imagen que contenga solo el personaje completo.");return;}
+    if(answer.count>1){multi=true;invalidatePose();message("multiple");return;}
     for(const [key,p] of Object.entries(answer.points))if(!points[key])points[key]=p;
-    if(answer.count===1){invalidatePose();message("Postura propuesta. Coloca la coronilla y los puntos pendientes; corrige cualquier apoyo o mano desplazados.");}
-    else message("El detector no reconoció una figura. Puedes marcar la anatomía directamente sobre la ilustración.");
+    if(answer.count===1){invalidatePose();message("proposed");}
+    else message("noFigure");
     nextMissing();
   }catch{
-    if(sequence===detection&&revision===generation)message("Detección automática no disponible. Puedes situar cada parte sobre la figura o volver a intentar con conexión.");
+    if(sequence===detection&&revision===generation)message("offline");
   }
 }
 $("retry").onclick=analyze;
 async function loadImage(url,filename,revoke=false,example=false){
   const revision=++generation;detection++;picture=null;points={};source=null;multi=false;invalidatePose();
-  $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("demoOriginal").hidden=true;$("placeholder").hidden=false;message("Abriendo imagen…");
+  $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("demoOriginal").hidden=true;$("placeholder").hidden=false;message("imageLoading");
   const img=new Image();img.src=url;
   try{
     await img.decode();if(revision!==generation)return;
@@ -86,37 +86,47 @@ async function loadImage(url,filename,revoke=false,example=false){
       const sample={crown:[244,21],head:[245,124],torso:[237,206],pelvis:[237,279],
         shoulderL:[299,167],elbowL:[308,230],wristL:[328,224],handL:[342,225],hipL:[264,279],kneeL:[275,377],ankleL:[283,449],footL:[291,483],
         shoulderR:[178,164],elbowR:[155,240],wristR:[147,291],handR:[149,310],hipR:[210,282],kneeR:[207,380],ankleR:[199,449],footR:[192,484]};
-      for(const [key,[x,y]] of Object.entries(sample))points[key]={x:x/512,y:y/512,source:"guía"};
+      for(const [key,[x,y]] of Object.entries(sample))points[key]={x:x/512,y:y/512,source:"guide"};
       $("name").value="Luma Vale";updateId();
-      message("Ejemplo con puntos revisados sobre esta ilustración de Luma. Puedes ajustarlos o volver a detectar.");
+      message("example");
       $("demoOriginal").hidden=false;
     }
     updateParts();nextMissing();if(!example)await analyze();
-  }catch{if(revision===generation)message("No se pudo leer la imagen. Prueba con un archivo PNG, JPG o WebP.");}
+  }catch{if(revision===generation)message("readImage");}
   finally{if(revoke)URL.revokeObjectURL(url);}
 }
-$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){message("Elige un archivo PNG, JPG o WebP.");return;}loadImage(URL.createObjectURL(f),f.name,true);};
+$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){message("fileType");return;}loadImage(URL.createObjectURL(f),f.name,true);};
 $("demo").onclick=()=>loadImage("assets/luma.webp","luma.webp",false,true);
 function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
 for(const id of ["grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
 function checkedRequest(){
-  if(!source||multi)throw Error("Carga una imagen de un solo personaje de cuerpo entero.");
+  if(!source||multi)throw problem("oneFigure");
   const missing=ANATOMY.filter(([k])=>!points[k]);
-  if(missing.length)throw Error("Completa estos puntos en la ilustración: "+missing.map(p=>p[1]).join(", ")+".");
+  if(missing.length)throw problem("missing",()=>missing.map(([k])=>jointName(k)).join(", "));
   for(const key of FRAME_REQUIRED){
-    const p=points[key];if(p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1)throw Error("La coronilla y las dos suelas deben verse dentro de la imagen. Usa una referencia con margen.");
+    const p=points[key];if(p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1)throw problem("cropped");
   }
-  if(!$("complete").checked)throw Error("Confirma el encuadre y la posición de los puntos al terminar la revisión.");
-  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").value,source,points,grip:$("grip").value.trim()});
+  if(!$("complete").checked)throw problem("confirm");
+  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,source,points,grip:$("grip").value.trim()});
 }
-$("generate").onclick=()=>{invalidate();try{result=checkedRequest();$("command").value=makeCommand(result);$("result").hidden=false;$("feedback").textContent="Pedido listo. El comando también incluye las hojas, los tamaños y el manifiesto.";}catch(e){$("feedback").textContent=e.message;}};
+function generate(){invalidate();try{result=checkedRequest();$("command").value=makeCommand(result);$("result").hidden=false;notice("feedback","ready");}catch(e){notice("feedback",e.key,...(e.args??[]));}}
+$("generate").onclick=generate;
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
-$("copy").onclick=async()=>{if(!result)return;try{await navigator.clipboard.writeText($("command").value);$("feedback").textContent="Comando copiado.";}catch{$("command").select();$("feedback").textContent=document.execCommand("copy")?"Comando copiado.":"Texto seleccionado. Usa Ctrl+C para copiar.";}};
-$("txt").onclick=()=>result&&save($("command").value,result.manifest.id+"-pedido.txt","text/plain;charset=utf-8");
-$("json").onclick=()=>result&&save(JSON.stringify(result,null,2),result.manifest.id+"-ficha.json","application/json");
+$("copy").onclick=async()=>{if(!result)return;try{await navigator.clipboard.writeText($("command").value);notice("feedback","copied");}catch{$("command").select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}};
+$("txt").onclick=()=>result&&save($("command").value,result.manifest.id+choose("-prompt.txt","-pedido.txt"),"text/plain;charset=utf-8");
+$("json").onclick=()=>result&&save(JSON.stringify(result,null,2),result.manifest.id+choose("-request.json","-ficha.json"),"application/json");
 $("manifest").onclick=()=>result&&save(JSON.stringify(result.manifest,null,2),"sprite-manifest.json","application/json");
 let zipRevision=0;
-$("zip").onchange=async()=>{const f=$("zip").files[0];if(!f)return;const rev=++zipRevision;$("zipmsg").textContent="Revisando paquete…";try{const msg=await checkZip(f,$("pid").value.trim());if(rev===zipRevision)$("zipmsg").textContent=msg;}catch(e){if(rev===zipRevision)$("zipmsg").textContent=e.message;}};
+$("zip").onchange=async()=>{
+  const file=$("zip").files[0];if(!file)return;
+  const revision=++zipRevision;notice("zipmsg","checking");
+  try{const {id,count}=await checkZip(file,$("pid").value.trim());if(revision===zipRevision)notice("zipmsg","zipOK",id,count);}
+  catch(e){if(revision===zipRevision)notice("zipmsg",e.key??"badZip",...(e.args??[]));}
+};
+bindLanguage(()=>{
+  if(picture)updateParts();
+  if(result)generate();
+});

@@ -10,6 +10,9 @@ for (const [side,word,delta] of [["L","izq.",0],["R","der.",1]]) {
     ANATOMY.push([key+side,label+" "+word,indices.map(i=>i+delta)]);
   }
 }
+const englishJoints=["Crown","Head (center of face)","Center of torso","Center of pelvis","Left shoulder","Left elbow","Left wrist","Left hand (center)","Left hip","Left knee","Left ankle","Left foot (sole contact)","Right shoulder","Right elbow","Right wrist","Right hand (center)","Right hip","Right knee","Right ankle","Right foot (sole contact)"];
+const jointLabels=new Map(ANATOMY.map(([key,es],i)=>[key,[englishJoints[i],es]]));
+function jointName(key){return choose(...jointLabels.get(key));}
 const FRAME_REQUIRED = new Set(["crown","footL","footR"]);
 let detectorPromise;
 async function detectAnatomy(image) {

@@ -1,15 +1,11 @@
-# Taller de referencias de Mestari’s Sprite Studio
+# Mestari’s Sprite Studio · Reference Workshop
 
-Abre `index.html` o publica el contenido de esta carpeta en la raíz de un repositorio de GitHub Pages. En **Settings → Pages**, elige **Deploy from a branch**, la rama del sitio y **/(root)**.
+[Open the workshop on GitHub Pages](https://mestarii.github.io/mestari-taller-de-sprites/).
 
-## Preparar un personaje
+1. Upload a full-body reference of one character. The crown and both soles should fit inside the frame. Choose **Try with Luma** to explore a reviewed example.
+2. Review the suggested landmarks on the character. Correct a misplaced hand or foot, mark obscured joints and place the crown manually. Left and right refer to the character’s anatomy. Automatic detection downloads MediaPipe in the browser. Manual placement also works offline.
+3. Choose the sprite style and resting pose, confirm the framing, and select **Build prompt**. Attach the original illustration and the downloadable Luma style guide in the AI session. The prompt includes the pose, sheet layouts and manifest. The request JSON and manifest can also be downloaded separately.
+4. Select **Español** or **English** to switch the interface, guide and prompt in place. Character names, IDs, equipment notes and reviewed landmarks are preserved.
+5. Check the returned ZIP against the Luma 0.6.0 manifest and 31 WebP files. Actual playback and timing are tested on a Foundry scene. Version 0.6.0 lists Luma in its selector; additional characters need registration in the module.
 
-1. Carga una ilustración de una sola figura completa, desde la coronilla hasta las suelas. En **Probar con Luma** hay un ejemplo con puntos revisados específicamente para ese dibujo.
-2. Revisa la postura sobre la imagen. El detector de MediaPipe se descarga desde jsDelivr y Google y trabaja en el navegador. Propone puntos visibles en figuras humanoides. La coronilla se sitúa a mano. Puedes corregir cualquier punto o marcar una articulación oculta. Si el modelo no carga o la silueta es difícil de reconocer, puedes completar el mapa manualmente. Si faltan la cabeza o los pies, cambia de referencia.
-3. Revisa el ID, elige una presentación y confirma el encuadre. El estilo predeterminado es TOP-DOWN HD de Luma.
-4. Copia el comando y adjunta en tu sesión de IA la ilustración original y `luma-estilo.webp`. También puedes descargar la ficha JSON y el manifiesto. El comando especifica el esquema, las hojas, las poses e índices, la anatomía y las dimensiones.
-5. Cuando recibas el paquete, abre **Comprobar el ZIP**. El comprobador lee las imágenes y el manifiesto en el navegador. La comprobación visual de tiempos, postura y ancla se realiza en el tablero.
-
-El sitio no guarda ni envía tu imagen a GitHub. El módulo 0.6.0 tiene un selector que enumera a Luma. Los paquetes nuevos requieren registro en el módulo para aparecer en el selector.
-
-El contrato y la guía proceden del paquete original de Luma Vale 0.6.0. El mapa corporal usa [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
+Open `index.html` for local use. For GitHub Pages, publish the root of the main branch. Uploaded character illustrations are processed in the browser. The model is [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
