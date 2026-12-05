@@ -10,11 +10,56 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from datetime import datetime
 import zipfile
 
 from PIL import Image, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parent
+def report(message):
+    with (ROOT/"produccion.log").open("a", encoding="utf-8") as log:
+        log.write(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {message}\n")
+    print(message, flush=True)
+
+
+def run_board(args, prompt, name, indices):
+    label = f"{name}.webp | cuadros {indices[0]}-{indices[-1]}"
+    report("Dibujando " + label)
+    started = time.monotonic()
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, encoding="utf-8", errors="replace") as process:
+        try:
+            while True:
+                try:
+                    output, _ = process.communicate(prompt, timeout=20)
+                    break
+                except subprocess.TimeoutExpired:
+                    prompt = None
+                    seconds = int(time.monotonic()-started)
+                    report(f"Esperando a Codex: {label} ({seconds} s)")
+        except BaseException:
+            process.kill()
+            process.communicate()
+            raise
+    if process.returncode:
+        errors = []
+        for line in output.splitlines():
+            if line.startswith("{"):
+                try:
+                    entry = json.loads(line)
+                    if entry.get("type") in ("error", "turn.failed"):
+                        failure = entry.get("message") or entry.get("error")
+                        errors.append(str(failure))
+                except ValueError:
+                    pass
+            elif any(word in line.lower() for word in ("error", "denied", "denegado", "failed")):
+                errors.append(line[-400:])
+        detail = " ".join(errors)[-1200:] or f"exit {process.returncode}"
+        raise RuntimeError("Codex se detuvo. " + detail)
+    return output
+
+
 DIRECTIONS = "s se e ne n nw w sw".split()
 GROUPS = [
     *DIRECTIONS, "idle-live-s", "idle-live-n", "wound-s", "wound-n", "health",
@@ -137,15 +182,12 @@ def generate(job, reference, continuity, name, indices, cell, work, error):
                 "-C", tmp, "-o", str(result), "-i", str(reference)]
         if continuity is not None:
             args.extend(["-i", str(continuity)])
-        run = subprocess.run(args+["-"], input=prompt, encoding="utf-8", errors="replace",
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        if run.returncode:
-            raise RuntimeError("Codex stopped: "+run.stdout[-900:])
+        output = run_board(args+["-"], prompt, name, indices)
         line = result.read_text(encoding="utf-8").strip().strip('"\x60') if result.exists() else ""
         generated = Path(os.environ.get("CODEX_HOME", Path.home()/".codex"))/"generated_images"
         path = Path(line) if len(line)<1024 and "\n" not in line else Path()
         events = []
-        for record in run.stdout.splitlines():
+        for record in output.splitlines():
             try:
                 event = json.loads(record)
                 if isinstance(event,dict): events.append(event)
@@ -174,7 +216,7 @@ def build(job, reference, work, archive, render=generate):
         dims = sizes[filename]
         cell, indices = layout(name,motion)
         dest = work/filename
-        print(f"[{pos}/{len(GROUPS)}] {filename}",flush=True)
+        report(f"[{pos}/{len(GROUPS)}] {filename}")
         try:
             with Image.open(dest) as im:
                 validate(im.convert("RGBA"),dims,cell,indices)
@@ -213,6 +255,7 @@ def build(job, reference, work, archive, render=generate):
                             atomic_image(packed,cache,"PNG")
                             break
                         except ValueError as exc:
+                            report(f"Revisión de {filename}, cuadros {slots}: {exc}")
                             if attempt: raise
                             error = str(exc)
                 for j,index in enumerate(slots):
@@ -222,6 +265,7 @@ def build(job, reference, work, archive, render=generate):
                     atomic_image(tile(packed,cell,slots.index(16) if 16 in slots else 0),prior,"PNG")
         validate(atlas,dims,cell,indices)
         atomic_image(atlas,dest,"WEBP")
+        report(f"Guardado: {filename}")
     folder = "assets/"+job["manifest"]["id"]+"/"
     tmp = archive.with_suffix(".tmp")
     with zipfile.ZipFile(tmp,"w") as z:
@@ -242,6 +286,7 @@ def build(job, reference, work, archive, render=generate):
 
 
 def main():
+    report("Comprobando la ficha, la referencia y la sesión de Codex...")
     raw = (ROOT/"request.json").read_bytes()
     job = json.loads(raw.decode("utf-8-sig"))
     ident = job["manifest"]["id"]
@@ -261,19 +306,27 @@ def main():
         lock.seek(0)
         if os.name=="nt":
             import msvcrt
-            msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            try:
+                msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            except OSError as exc:
+                if exc.errno != 13:
+                    raise
+                count = sum((work/(name+".webp")).is_file() for name in GROUPS)
+                report(f"Producción en curso. {count}/34 hojas guardadas para esta ficha. "
+                       f"La primera ventana sigue trabajando. Archivos: {work}")
+                return
         else:
             import fcntl
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         archive = ROOT/(ident+"-foundry-package.zip")
         build(job,reference,work,archive)
-        print(f"34/34 WebP + sprite-manifest.json: {archive}",flush=True)
+        report(f"34/34 WebP + sprite-manifest.json: {archive}")
 
 
 if __name__=="__main__":
     try:
         main()
     except (KeyboardInterrupt,Exception) as exc:
-        print("Paused. Completed artwork is saved in progress. Run again to resume.\n"+str(exc),file=sys.stderr)
+        report("Producción detenida. El avance se conserva. Motivo: "+(str(exc) or "Interrupción"))
         sys.exit(1)
 
