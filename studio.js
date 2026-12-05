@@ -207,6 +207,19 @@ async function downloadRequest(mode) {
 }
 $("generate").onclick=()=>downloadRequest("foundry-package");
 $("sample").onclick=()=>downloadRequest("sprites-only");
+$("productionKit").onclick=async()=>{
+  const button=$("productionKit");
+  button.disabled=true;
+  try{
+    await opening;
+    const spec=checkedRequest(), file=$("file").files[0];
+    const kit=await buildProductionKit(spec,file);
+    save(kit,spec.manifest.id+"-codex-kit.zip","application/zip");
+    notice("kitStatus","kitSaved");
+  }catch(e){
+    notice("kitStatus",e.key??"kitError",...(e.args??[]));
+  }finally{button.disabled=false;}
+};
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }

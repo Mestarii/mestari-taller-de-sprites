@@ -38,8 +38,8 @@ const BRIEF_EN=[
 ];
 function productionOrder(id, dimensions, full, lang) {
   const t=(en,es)=>lang==="en"?en:es;
-  const first="s.webp";
-  const queue=[first,...Object.keys(dimensions).filter(name=>name!==first)];
+  const order="s se e ne n nw w sw idle-live-s idle-live-n wound-s wound-n health status-senses status-control status-ground status-vital status-mind status-tactics stone shock combat-melee combat-ranged combat-dodge combat-magic1 combat-magic2 standing run tired hurt down recover condition spell".split(" ").map(key=>key+".webp");
+  const queue=[...order.filter(name=>Object.hasOwn(dimensions,name)),...Object.keys(dimensions).filter(name=>!order.includes(name))];
   const archive=id+(full?"-foundry-package.zip":"-sprites-only.zip");
   const directory=full?"assets/"+id+"/":"";
   return {
@@ -55,8 +55,8 @@ function productionOrder(id, dimensions, full, lang) {
       "Reopen the ZIP and compare its contents with requiredFiles. Decode each WebP and check dimensions, alpha, required poses, distinct movement frames and continuity against the requested motion. Repair missing or invalid sheets. Attach the verified ZIP and report the actual verified sheet count.",
       "Vuelve a abrir el ZIP y compara su contenido con requiredFiles. Abre cada WebP y comprueba dimensiones, alfa, poses requeridas, cuadros de movimiento distintos y continuidad según el movimiento pedido. Repara las hojas ausentes o incorrectas. Adjunta el ZIP verificado e indica el número real de hojas comprobadas."),
     resume:t(
-      "If a tool or credit limit actually blocks further generation, attach the completed files in a clearly marked partial ZIP if any exist. List verified and pending filenames and the specific blocker. On resumption, inspect saved files, reuse valid sheets and continue at the first missing or invalid one.",
-      "Si una herramienta o los créditos impiden continuar, adjunta las hojas terminadas en un ZIP marcado como parcial si ya existe alguna. Enumera los nombres verificados y pendientes y el bloqueo concreto. Al reanudar, inspecciona lo guardado, conserva las hojas válidas y continúa con la primera ausente o incorrecta.")
+      "If a tool or credit limit actually blocks further generation, keep completed files in the working folder and report the blocker. Publish the single final archive once every file passes. On resumption, inspect saved files, reuse valid sheets and continue at the first missing or invalid one.",
+      "Si una herramienta o los créditos impiden continuar, guarda las hojas terminadas en la carpeta de trabajo e indica el bloqueo. Entrega el único ZIP final cuando todos los archivos pasen la revisión. Al reanudar, inspecciona lo guardado, conserva las hojas válidas y continúa con la primera ausente o incorrecta.")
   };
 }
 
@@ -80,7 +80,7 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed}) {
         "Lee cada cadena con las claves de anatomy. Proyecta las articulaciones al girar; las coordenadas originales describen la vista de referencia. En cada cuadro sigue cada mano visible por muñeca y codo hasta el hombro, y cada pie por tobillo y rodilla hasta la cadera. Conserva el número de extremidades, las oclusiones, el agarre y los apoyos. Dibuja un contorno continuo por extremidad visible. Cuando una mano cruce el torso, elimina su contorno anterior de los cuadros intermedios. Revisa cuadros vecinos, cierre del ciclo y entrada y salida del reposo herido a una casilla, de frente y de espaldas. Redibuja las manos o extremidades duplicadas antes de entregar.")
     },
     delivery:"foundry-character-pack",
-    completion:choose("Before releasing the final ZIP, open every WebP in dimensions, check its specified size, transparency and occupied animation cells, and verify every path in the manifest. Deliver one archive rooted at assets/"+id+"/ with all "+Object.keys(LUMA.dimensions).length+" sheets plus sprite-manifest.json. Extract in the existing module folder. Continue until the inventory is complete. If an external limit stops generation, mark the work INCOMPLETE and return the exact remaining filenames for resumption. A partial archive is a work in progress.", "Antes de entregar el ZIP final, abre cada WebP de dimensions, comprueba sus dimensiones, transparencia y celdas de animación y verifica cada ruta del manifiesto. Entrega un ZIP con raíz assets/"+id+"/ que contenga las "+Object.keys(LUMA.dimensions).length+" hojas y sprite-manifest.json. Se extrae dentro de la carpeta del módulo. Continúa hasta completar el inventario. Si un límite externo interrumpe la generación, marca el trabajo INCOMPLETO e indica cada archivo pendiente para reanudar."),
+    completion:choose("Before releasing the final ZIP, open every WebP in dimensions, check its specified size, transparency and occupied animation cells, and verify every path in the manifest. Deliver one archive rooted at assets/"+id+"/ with all "+Object.keys(LUMA.dimensions).length+" sheets plus sprite-manifest.json. Extract in the existing module folder. Continue until the inventory is complete. If an external limit stops generation, mark the work INCOMPLETE and return the exact remaining filenames for resumption.", "Antes de entregar el ZIP final, abre cada WebP de dimensions, comprueba sus dimensiones, transparencia y celdas de animación y verifica cada ruta del manifiesto. Entrega un ZIP con raíz assets/"+id+"/ que contenga las "+Object.keys(LUMA.dimensions).length+" hojas y sprite-manifest.json. Se extrae dentro de la carpeta del módulo. Continúa hasta completar el inventario. Si un límite externo interrumpe la generación, marca el trabajo INCOMPLETO e indica cada archivo pendiente para reanudar."),
     style:format,reviewed,presentation:formats[format],variation,grip,anatomy,brief:choose(BRIEF_EN,BRIEF_ES),dimensions:LUMA.dimensions,conditionRows:LUMA.statusRows,manifest};
 }
 function makeCommand(r) {

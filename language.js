@@ -1,6 +1,8 @@
 "use strict";
 let language = "en";
 const messages = {
+  kitSaved:["Kit downloaded. Extract it and open Start.cmd to generate the final ZIP.","Kit descargado. Extráelo y abre Start.cmd para generar el ZIP final."],
+  kitError:["Could not prepare the kit. Open the published workshop and retry.","No se pudo preparar el kit. Abre el taller publicado y vuelve a intentarlo."],
   guideDone:["All 20 landmarks confirmed on your character.","Confirmaste los 20 nodos de tu personaje."],
   guidePending:["Confirm the current landmark, or exit the guide to discard this edit.","Confirma el nodo actual o sal de la guía para descartar este ajuste."],
   spritesSaved:["Sprites-only request downloaded. Attach the JSON and character image, then send the message below.","Ficha de pruebas descargada. Adjunta el JSON y la imagen, y envía el mensaje de abajo."],
