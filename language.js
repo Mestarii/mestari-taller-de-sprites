@@ -3,8 +3,8 @@ let language = "en";
 const messages = {
   guideDone:["All 20 landmarks confirmed on your character.","Confirmaste los 20 nodos de tu personaje."],
   guidePending:["Confirm the current landmark, or exit the guide to discard this edit.","Confirma el nodo actual o sal de la guía para descartar este ajuste."],
-  spritesSaved:["Sprites-only request downloaded. Attach it with your character image for visual testing.","Ficha de pruebas descargada. Adjúntala con tu imagen para revisar el arte."],
-  packSaved:["Full package request downloaded. Attach it with your character image, then check the returned character ZIP below.","Ficha completa descargada. Adjúntala con tu imagen y comprueba abajo el ZIP del personaje."],
+  spritesSaved:["Sprites-only request downloaded. Attach the JSON and character image, then send the message below.","Ficha de pruebas descargada. Adjunta el JSON y la imagen, y envía el mensaje de abajo."],
+  packSaved:["Full package request downloaded. Attach the JSON and character image, then send the message below.","Ficha completa descargada. Adjunta el JSON y la imagen, y envía el mensaje de abajo."],
   missingSheets:["Missing {0} sheets: {1}","Faltan {0} hojas: {1}"],
   emptyFrame:["Empty animation cell in {0}, frame {1}.","Celda de animación vacía en {0}, cuadro {1}."],
   draftReady:["Prompt ready. It asks the image generator to check the full body and any unconfirmed landmarks before drawing.","Comando listo. Pide a la IA revisar el cuerpo entero y los puntos sin confirmar antes de dibujar."],

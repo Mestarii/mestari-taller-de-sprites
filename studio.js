@@ -179,11 +179,15 @@ function checkedRequest(){
   const reviewed=$("complete").checked && missing.length===0;
   return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,source,points,reviewed,grip:$("grip").value.trim()});
 }
-function generate(focusResult=true){
+function generate(focusResult=true, mode=result?.delivery??"foundry-character-pack"){
   invalidate();
   try{
-    result=checkedRequest();
-    $("command").value=makeCommand(result);
+    const request=checkedRequest();
+    const full=mode!=="sprites-only";
+    result=full?request:spritesOnly(request);
+    $("startMessage").value=result.production.startMessage;
+    $("fullPrompt").hidden=!full;
+    $("command").value=full?makeCommand(result):"";
     $("result").hidden=false;
     notice("feedback",result.reviewed?"ready":"draftReady");
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
@@ -194,12 +198,11 @@ function generate(focusResult=true){
 }
 async function downloadRequest(mode) {
   if(!source)await opening;
-  generate(false);
+  generate(false,mode);
   if(!result)return;
-  const preview=mode==="sprites-only";
-  const data=preview?spritesOnly(result):result;
-  save(JSON.stringify(data,null,2),result.manifest.id+"-"+mode+".json","application/json");
-  if(preview) { result=null; $("result").hidden=true; }
+  const preview=result.delivery==="sprites-only";
+  const id=preview?result.id:result.manifest.id;
+  save(JSON.stringify(result,null,2),id+"-"+mode+".json","application/json");
   notice("feedback",preview?"spritesSaved":"packSaved");
 }
 $("generate").onclick=()=>downloadRequest("foundry-package");
@@ -207,7 +210,13 @@ $("sample").onclick=()=>downloadRequest("sprites-only");
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
-$("copy").onclick=async()=>{if(!result)return;try{await navigator.clipboard.writeText($("command").value);notice("feedback","copied");}catch{$("command").select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}};
+async function copyText(field){
+  if(!result)return;
+  try{await navigator.clipboard.writeText($(field).value);notice("feedback","copied");}
+  catch{$(field).select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}
+}
+$("copy").onclick=()=>copyText("command");
+$("copyStart").onclick=()=>copyText("startMessage");
 let zipRevision=0;
 $("zip").onchange=async()=>{
   const file=$("zip").files[0];if(!file)return;
