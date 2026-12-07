@@ -31,7 +31,7 @@ async function buildProductionKit(request,file){
   const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[file.type];
   if(!ext)throw problem("fileType");
   const files=await Promise.all(["Start.cmd","produce.py"].map(async name=>{
-    const res=await fetch("production/"+name+"?v=facing1");
+    const res=await fetch("production/"+name+"?v=poseaudit");
     if(!res.ok)throw Error("Unable to read "+name);
     const source=await res.text();
     if(!source.startsWith(name==="Start.cmd"?"@echo off":'"""Build'))throw Error("Unexpected production file");

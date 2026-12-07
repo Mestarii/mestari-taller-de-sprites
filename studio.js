@@ -72,7 +72,14 @@ $("endGuide").onclick=()=>{leaveGuide();$("startGuide").focus({preventScroll:tru
 function invalidate(){result=null;notices.delete("feedback");$("result").hidden=true;$("feedback").textContent="";}
 function invalidatePose(){invalidate();$("complete").checked=false;}
 function message(key){notice("status",key);}
+function showViewHint(){
+  const hint=torsoHint(points,source);
+  const labels={front:choose("Likely front","Probablemente de frente"),back:choose("Likely rear","Probablemente de espaldas"),inspect:choose("View uncertain","Vista incierta")};
+  $("viewHint").textContent=$("sourceView").value==="inspect"?labels[hint]+choose(" · Check the illustration or select the torso view above."," · Comprueba la ilustración o elige la vista del torso arriba."):"";
+}
+$("sourceView").addEventListener("change",showViewHint);
 function updateParts(){
+  showViewHint();
   const selected=$("joint").value;
   $("joint").replaceChildren();
   for(const [key] of ANATOMY){

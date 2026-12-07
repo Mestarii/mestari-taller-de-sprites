@@ -163,7 +163,7 @@ def generate(job, reference, continuity, name, indices, cell, work, error):
     motion = job["manifest"]["motion"]
     clips = {k:v["frames"] for k,v in motion["combat"]["clips"].items()
              if motion["combat"]["sheets"][v["sheet"]] == name+".webp"}
-    art = {k:job.get(k) for k in ("presentation","variation","grip","anatomy","poseMap","brief")}
+    art = {k:job.get(k) for k in ("task","presentation","variation","grip","anatomy","poseMap","brief","transparency")}
     prompt = (f"Use the built-in image generation tool to render ONE transparent sprite board for {name}. "
               f"Board: {cols} equal columns by {rows} equal rows of square cells. Draw the following final "
               f"sheet slots, in this order, left to right: {indices}. Leave trailing unused cells clear. "
@@ -234,7 +234,8 @@ def build(job, reference, work, archive, render=generate):
             # Keep gait cycles together and each idle gesture on its own board.
             limit = 8 if name in DIRECTIONS or name.startswith("wound-") else 16
             rear = name in ("ne","n","nw","idle-live-n","wound-n")
-            prior = work/("n-guide.png" if rear else "s-guide.png")
+            fallback = work/("n-guide.png" if rear else "s-guide.png")
+            guide = work/(name+"-guide.png")
             for offset in range(0,len(indices),limit):
                 slots = indices[offset:offset+limit]
                 cache = work/f"{name}-{offset}.png"
@@ -250,6 +251,7 @@ def build(job, reference, work, archive, render=generate):
                     error = ""
                     for attempt in range(2):
                         try:
+                            prior = guide if guide.exists() else fallback
                             frames = render(job,reference,prior if prior.exists() else None,name,slots,cell,work,error)
                             packed = Image.new("RGBA",(cell*len(slots),cell))
                             for j,frame in enumerate(frames):
@@ -264,8 +266,8 @@ def build(job, reference, work, archive, render=generate):
                 for j,index in enumerate(slots):
                     cols = atlas.width//cell
                     atlas.paste(tile(packed,cell,j),(index%cols*cell,index//cols*cell))
-                if name in ("s","n") and (offset==0 or 16 in slots):
-                    atomic_image(tile(packed,cell,slots.index(16) if 16 in slots else 0),prior,"PNG")
+                if offset==0 or (name in DIRECTIONS and 16 in slots):
+                    atomic_image(tile(packed,cell,slots.index(16) if name in DIRECTIONS and 16 in slots else 0),guide,"PNG")
         validate(atlas,dims,cell,indices)
         atomic_image(atlas,dest,"WEBP")
         report(f"Guardado: {filename}")
