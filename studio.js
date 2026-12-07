@@ -206,6 +206,18 @@ async function downloadRequest(mode) {
   notice("feedback",preview?"spritesSaved":"packSaved");
 }
 $("generate").onclick=()=>downloadRequest("foundry-package");
+$("chatPrompt").onclick=async()=>{
+  await opening;
+  generate(false,"foundry-package");
+  if(!result)return;
+  const full=$("command");
+  const lead=choose("Create one downloadable ZIP in this session with the attached illustration. Draw movement in batches in the stated order. Save each finished sheet and continue immediately. For the single-frame fallback files, extract the matching approved pose from a finished sheet when available. Check all 34 sheets before final delivery.",
+    "Crea en esta sesión un único ZIP descargable con la ilustración adjunta. Dibuja el movimiento por lotes en el orden indicado. Guarda cada hoja y continúa de inmediato. Para los archivos de un solo cuadro, extrae la pose correspondiente de una hoja terminada cuando esté disponible. Comprueba las 34 hojas antes de la entrega final.");
+  full.value=lead+"\n"+result.production.sheets.join(" → ")+"\n\n"+full.value;
+  $("fullPrompt").open=true;
+  save(full.value,result.manifest.id+"-chatgpt.txt","text/plain;charset=utf-8");
+  full.focus();
+};
 $("sample").onclick=()=>downloadRequest("sprites-only");
 $("productionKit").onclick=async()=>{
   const button=$("productionKit");
