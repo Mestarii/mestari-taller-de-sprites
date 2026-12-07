@@ -186,15 +186,11 @@ function checkedRequest(){
   const reviewed=$("complete").checked && missing.length===0;
   return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,source,points,reviewed,grip:$("grip").value.trim()});
 }
-function generate(focusResult=true, mode=result?.delivery??"foundry-character-pack"){
+function generate(focusResult=true){
   invalidate();
   try{
-    const request=checkedRequest();
-    const full=mode!=="sprites-only";
-    result=full?request:spritesOnly(request);
-    $("startMessage").value=result.production.startMessage;
-    $("fullPrompt").hidden=!full;
-    $("command").value=full?makeCommand(result):"";
+    result=checkedRequest();
+    $("command").value=makeCommand(result);
     $("result").hidden=false;
     notice("feedback",result.reviewed?"ready":"draftReady");
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
@@ -203,41 +199,10 @@ function generate(focusResult=true, mode=result?.delivery??"foundry-character-pa
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
   }
 }
-async function downloadRequest(mode) {
-  if(!source)await opening;
-  generate(false,mode);
-  if(!result)return;
-  const preview=result.delivery==="sprites-only";
-  const id=preview?result.id:result.manifest.id;
-  save(JSON.stringify(result,null,2),id+"-"+mode+".json","application/json");
-  notice("feedback",preview?"spritesSaved":"packSaved");
-}
-$("generate").onclick=()=>downloadRequest("foundry-package");
 $("chatPrompt").onclick=async()=>{
   await opening;
-  generate(false,"foundry-package");
-  if(!result)return;
-  const full=$("command");
-  const lead=choose("Create one downloadable ZIP in this session with the attached illustration. Draw movement in batches in the stated order. Save each finished sheet and continue immediately. For the single-frame fallback files, extract the matching approved pose from a finished sheet when available. Check all 34 sheets before final delivery.",
-    "Crea en esta sesión un único ZIP descargable con la ilustración adjunta. Dibuja el movimiento por lotes en el orden indicado. Guarda cada hoja y continúa de inmediato. Para los archivos de un solo cuadro, extrae la pose correspondiente de una hoja terminada cuando esté disponible. Comprueba las 34 hojas antes de la entrega final.");
-  full.value=lead+"\n"+result.production.sheets.join(" → ")+"\n\n"+full.value;
-  $("fullPrompt").open=true;
-  save(full.value,result.manifest.id+"-chatgpt.txt","text/plain;charset=utf-8");
-  full.focus();
-};
-$("sample").onclick=()=>downloadRequest("sprites-only");
-$("productionKit").onclick=async()=>{
-  const button=$("productionKit");
-  button.disabled=true;
-  try{
-    await opening;
-    const spec=checkedRequest(), file=$("file").files[0];
-    const kit=await buildProductionKit(spec,file);
-    save(kit,spec.manifest.id+"-codex-kit.zip","application/zip");
-    notice("kitStatus","kitSaved");
-  }catch(e){
-    notice("kitStatus",e.key??"kitError",...(e.args??[]));
-  }finally{button.disabled=false;}
+  generate();
+  if(result)save($("command").value,result.manifest.id+"-chatgpt.txt","text/plain;charset=utf-8");
 };
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
@@ -248,7 +213,7 @@ async function copyText(field){
   catch{$(field).select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}
 }
 $("copy").onclick=()=>copyText("command");
-$("copyStart").onclick=()=>copyText("startMessage");
+
 const preview=$("motionPreview");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;
