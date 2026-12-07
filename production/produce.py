@@ -148,6 +148,8 @@ def split_board(image, columns, rows, count, cell, pixel):
 
 
 def direction_text(name):
+    if name in ("idle-live-n","wound-n"):
+        return "All slots face north. Show the back of the torso throughout breathing, gestures and transitions."
     if name in DIRECTIONS:
         return ("Face and travel " + name.upper() +
                 ". Slots 0–7 are successive walking strides, 8–15 the crouched cycle, "
@@ -231,7 +233,8 @@ def build(job, reference, work, archive, render=generate):
         else:
             # Keep gait cycles together and each idle gesture on its own board.
             limit = 8 if name in DIRECTIONS or name.startswith("wound-") else 16
-            prior = work/"s-guide.png"
+            rear = name in ("ne","n","nw","idle-live-n","wound-n")
+            prior = work/("n-guide.png" if rear else "s-guide.png")
             for offset in range(0,len(indices),limit):
                 slots = indices[offset:offset+limit]
                 cache = work/f"{name}-{offset}.png"
@@ -261,7 +264,7 @@ def build(job, reference, work, archive, render=generate):
                 for j,index in enumerate(slots):
                     cols = atlas.width//cell
                     atlas.paste(tile(packed,cell,j),(index%cols*cell,index//cols*cell))
-                if name=="s" and (offset==0 or 16 in slots):
+                if name in ("s","n") and (offset==0 or 16 in slots):
                     atomic_image(tile(packed,cell,slots.index(16) if 16 in slots else 0),prior,"PNG")
         validate(atlas,dims,cell,indices)
         atomic_image(atlas,dest,"WEBP")

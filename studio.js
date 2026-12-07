@@ -147,7 +147,7 @@ async function loadImage(file){
   const filename=file.name;
   const revision=++generation;detection++;picture=null;points={};source=null;multi=false;leaveGuide();invalidatePose();
   $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("placeholder").hidden=false;message("imageLoading");
-  $("name").value="";$("pid").value="";$("grip").value="";customId=false;
+  $("name").value="";$("pid").value="";$("grip").value="";$("sourceView").value="inspect";customId=false;
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)){message("fileType");return;}
   const url=URL.createObjectURL(file);
   const img=new Image();img.src=url;
@@ -166,7 +166,7 @@ async function loadImage(file){
 $("file").onchange=()=>{const f=$("file").files[0];if(f)opening=loadImage(f);};
 function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
-for(const id of ["grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
+for(const id of ["sourceView","grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
 function checkedRequest(){
   if(multi)throw problem("multiple");
   if(guideStep>=0 && draftPoint)throw problem("guidePending");
@@ -177,7 +177,7 @@ function checkedRequest(){
     const p=points[key];if(p && (p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1))throw problem("cropped");
   }
   const reviewed=$("complete").checked && missing.length===0;
-  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,source,points,reviewed,grip:$("grip").value.trim()});
+  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,source,points,reviewed,grip:$("grip").value.trim()});
 }
 function generate(focusResult=true, mode=result?.delivery??"foundry-character-pack"){
   invalidate();
