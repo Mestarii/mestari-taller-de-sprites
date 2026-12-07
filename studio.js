@@ -242,13 +242,6 @@ async function copyText(field){
 }
 $("copy").onclick=()=>copyText("command");
 $("copyStart").onclick=()=>copyText("startMessage");
-let zipRevision=0;
-$("zip").onchange=async()=>{
-  const file=$("zip").files[0];if(!file)return;
-  const revision=++zipRevision;notice("zipmsg","checking");
-  try{const {id,count}=await checkZip(file,$("pid").value.trim(),true);if(revision===zipRevision)notice("zipmsg","zipOK",id,count);}
-  catch(e){if(revision===zipRevision)notice("zipmsg",e.key??"badZip",...(e.args??[]));}
-};
 const preview=$("motionPreview");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;

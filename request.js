@@ -1,6 +1,6 @@
 const PACK_ID=/^[a-z0-9_]{1,80}$/;
 const FORMATS_ES={
-  hd:"Token HD cenital en tres cuartos. Mira desde arriba y ligeramente desde el frente. Deja legibles el rostro y los apoyos en la vista sur, y la nuca y la espalda en la vista norte.",
+  hd:"Token HD cenital en tres cuartos. Mantén la cámara fija a unos 55 grados sobre el tablero en todos los rumbos. Al este y al oeste el avance es horizontal y siguen visibles la coronilla, la parte superior de los hombros y la separación en profundidad de las botas. Dibuja marcha, sigilo y reposo en escorzo desde esa misma altura. Deja legibles el rostro y los apoyos en la vista sur, y la nuca y la espalda en la vista norte.",
   pixel:"TOP-DOWN pixel. Simplifica los materiales y los valores de luz del personaje en grupos de píxeles limpios, con su cámara cenital de tres cuartos. Conserva las dimensiones finales y amplía por vecino más cercano.",
   vtt:"Token top-down VTT. Mira desde arriba hacia el tablero, con la coronilla y los hombros dominando la silueta. Acorta el torso por perspectiva. Las manos y los pies asoman al caminar; conserva una escala constante en la casilla."
 };
@@ -19,7 +19,7 @@ const BRIEF_ES=[
 ];
 
 const FORMATS_EN={
-  hd:"HD three-quarter top-down token. View the figure from above and slightly in front. Keep the face and foot contacts readable facing south, and the nape and back readable facing north.",
+  hd:"HD three-quarter top-down token. Keep a fixed camera approximately 55 degrees above the board in every facing. East and west travel horizontally while the crown, shoulder tops and depth between the boots remain visible. Draw foreshortened walking, crouching and stopped poses from that same elevation. Keep the face and foot contacts readable facing south, and the nape and back readable facing north.",
   pixel:"Top-down pixel art. Simplify the character’s materials and light values into clean pixel clusters using the overhead three-quarter camera. Preserve the final dimensions and upscale with nearest-neighbor sampling.",
   vtt:"Top-down token VTT. Look down onto the miniature, with the crown and shoulders dominating the silhouette. Foreshorten the torso and let hands and feet emerge during the stride. Keep a constant scale within the grid square."
 };
