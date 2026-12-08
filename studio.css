@@ -33,7 +33,7 @@ header nav{display:flex;align-items:center;gap:16px}#language{color:#f8f3e4;bord
 .oblique-board img{position:absolute;left:33.333%;top:33.333%;width:33.333%;height:33.333%;object-fit:contain}
 
 .oblique-cell{position:absolute;left:33.333%;top:33.333%;width:33.333%;height:33.333%;overflow:hidden}
-.oblique-board .oblique-cell img{position:absolute;left:0;top:0;width:800%;height:100%;max-width:none;object-fit:fill;animation:obliqueWalk 488ms steps(8,end) infinite}
+.oblique-board .oblique-cell img{position:absolute;left:0;top:0;width:800%;height:100%;max-width:none;object-fit:fill;animation:obliqueWalk 720ms steps(8,end) infinite}
 #obliquePreview.paused #obliqueStrip{animation-play-state:paused}
 @keyframes obliqueWalk{to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){#obliqueStrip{animation-play-state:paused}}
