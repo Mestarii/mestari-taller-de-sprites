@@ -230,7 +230,7 @@ function refreshPreview(){
     $("obliquePlayback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
     return;
   }
-  const file="luma-"+style+"-walk.webp";
+  const file=overhead?"lory-overhead-walk.webp":"luma-"+style+"-walk.webp";
   preview.dataset.style=style;
   if($("walkStrip").getAttribute("src")!=="assets/"+file)$("walkStrip").src="assets/"+file;
   $("angleLabel").hidden=overhead;$("previewAngle").hidden=overhead;
