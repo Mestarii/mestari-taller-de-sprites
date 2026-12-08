@@ -186,11 +186,12 @@ function checkedRequest(){
   const reviewed=$("complete").checked && missing.length===0;
   return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,noMagic:$("noMagic").checked,source,points,reviewed,grip:$("grip").value.trim()});
 }
+let selectedAI="chatgpt";
 function generate(focusResult=true){
   invalidate();
   try{
     result=checkedRequest();
-    $("command").value=makeCommand(result);
+    $("command").value=makeCommand(result,selectedAI);
     $("result").hidden=false;
     notice("feedback",result.reviewed?"ready":"draftReady");
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
@@ -199,11 +200,14 @@ function generate(focusResult=true){
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
   }
 }
-$("chatPrompt").onclick=async()=>{
+async function downloadPrompt(provider){
   await opening;
+  selectedAI=provider;
   generate();
-  if(result)save($("command").value,result.manifest.id+"-chatgpt.txt","text/plain;charset=utf-8");
-};
+  if(result)save($("command").value,result.manifest.id+"-"+provider+".txt","text/plain;charset=utf-8");
+}
+$("chatPrompt").onclick=()=>downloadPrompt("chatgpt");
+$("geminiPrompt").onclick=()=>downloadPrompt("gemini");
 function save(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
