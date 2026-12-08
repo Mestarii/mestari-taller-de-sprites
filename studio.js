@@ -223,6 +223,9 @@ const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;
 function refreshPreview(){
   const style=$("format").value, overhead=style==="vtt";
+  const oblique=style==="oblique";
+  preview.hidden=oblique; $("obliquePreview").hidden=!oblique;
+  if(oblique)return;
   const file="luma-"+style+"-walk.webp";
   preview.dataset.style=style;
   if($("walkStrip").getAttribute("src")!=="assets/"+file)$("walkStrip").src="assets/"+file;
