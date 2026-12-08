@@ -221,6 +221,42 @@ $("copy").onclick=()=>copyText("command");
 const preview=$("motionPreview");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;
+const obliqueToken=$("obliqueToken");
+const obliqueRoute=[[1,1],[2,1],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[1,1]];
+let obliqueStep=0, obliqueTime=0, previousTick=null, obliqueChoice=1;
+function drawOblique(now){
+  if(previousTick!==null && !paused && !document.hidden && $("format").value==="oblique")
+    obliqueTime+=Math.min(now-previousTick,50);
+  previousTick=now;
+  const pauseMs=1600, actionMs=760, travelMs=1200;
+  if(obliqueTime>=pauseMs+actionMs+travelMs){
+    obliqueTime=0;
+    obliqueStep=(obliqueStep+1)%(obliqueRoute.length-1);
+    obliqueChoice=1+Math.floor(Math.random()*3);
+  }
+  const a=obliqueRoute[obliqueStep],b=obliqueRoute[obliqueStep+1];
+  let row=0,frame=0,image="assets/vlad-preview-actions.webp",progress=0,state="idle";
+  if(obliqueTime>=pauseMs+actionMs){
+    progress=Math.min(1,(obliqueTime-pauseMs-actionMs)/travelMs);
+    row=b[0]>a[0]?1:b[0]<a[0]?3:b[1]>a[1]?0:2;
+    frame=Math.floor((obliqueTime-pauseMs-actionMs)%720/180);
+    image="assets/vlad-preview-directions.webp";
+    state="walk";
+  }else if(obliqueTime>=pauseMs){
+    row=obliqueChoice;
+    frame=Math.min(3,Math.floor((obliqueTime-pauseMs)/190));
+    state=["idle","spell","dodge","attack"][row];
+  }else{
+    frame=[0,1,2,1][Math.floor(obliqueTime/400)%4];
+  }
+  obliqueToken.style.left=((a[0]+(b[0]-a[0])*progress)*100/3)+"%";
+  obliqueToken.style.top=((a[1]+(b[1]-a[1])*progress)*100/3)+"%";
+  obliqueToken.style.backgroundImage='url("'+image+'")';
+  obliqueToken.style.backgroundPosition=(frame*100/3)+"% "+(row*100/3)+"%";
+  obliqueToken.dataset.state=state;
+  requestAnimationFrame(drawOblique);
+}
+requestAnimationFrame(drawOblique);
 function refreshPreview(){
   const style=$("format").value, overhead=style==="vtt";
   const oblique=style==="oblique";
