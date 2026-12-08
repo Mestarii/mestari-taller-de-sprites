@@ -69,6 +69,15 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
   delete manifest.motion.special.layouts["wound-n"];
   delete manifest.motion.health.wounds.orientations.n;
   manifest.motion.health.wounds.frontOnly=true;
+  if(format==="vtt"){
+    for(const key of ["melee","ranged"]){
+      delete dimensions[manifest.motion.combat.sheets[key]];
+      delete manifest.motion.combat.sheets[key];
+      delete manifest.motion.special.layouts[key];
+    }
+    for(const key of ["unarmed","swing","thrust","draw","aim","throw"])
+      delete manifest.motion.combat.clips[key];
+  }
   if(noMagic){
     delete dimensions["combat-magic1.webp"];delete dimensions["combat-magic2.webp"];
     delete manifest.motion.combat.sheets.magic1;delete manifest.motion.combat.sheets.magic2;
@@ -77,6 +86,16 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
       manifest.motion.combat.clips[key]=structuredClone(manifest.motion.combat.clips.focus);
   }
   const brief=choose(BRIEF_EN,BRIEF_ES).filter(line=>!line.startsWith("wound-s.webp and wound-n.webp")&&!line.startsWith("wound-s.webp y wound-n.webp")&&(!noMagic || !(line.startsWith("For magic,") || line.startsWith("Magia:"))));
+  if(format==="vtt"){
+    const framing=brief.findIndex(line=>line.startsWith("Use the full-body neutral pose")||line.startsWith("Usa la pose neutra"));
+    if(framing>=0)brief[framing]=choose(
+      "Use a true overhead neutral pose as the reference. Center the projected body and ground contact within the square. Keep the same scale and position across every cell, with transparent margins for the full wings, equipment and effects. Do not force the boots to the bottom edge or stretch the figure.",
+      "Usa la pose neutra cenital como referencia. Centra en la casilla la proyección del cuerpo y sus apoyos. Conserva escala y posición entre celdas, dejando margen transparente para alas, equipo y efectos completos. No fuerces las botas al borde inferior ni estires la figura.");
+    const physical=brief.findIndex(line=>line.startsWith("Draw the physical attacks:")||line.startsWith("Combate físico:"));
+    if(physical>=0)brief[physical]=choose(
+      "Use combat-dodge.webp for three dodges in four successive poses each: block with a backward diagonal step, jump back and land, and twist aside with a small backward step. Keep the overhead camera and token anchor fixed. Physical attack sheets are omitted from this overhead package.",
+      "Usa combat-dodge.webp para tres esquivas de cuatro poses: bloquear con paso diagonal atrás, saltar atrás y aterrizar, y girar a un lado con un paso corto hacia atrás. Mantén fija la cámara cenital y el ancla. Este paquete cenital no incluye hojas de ataque físico.");
+  }
   if(format==="oblique"){
     const index=brief.findIndex(line=>line.startsWith("Use the full-body neutral pose")||line.startsWith("Usa la pose neutra"));
     if(index>=0)brief[index]=choose(
@@ -100,6 +119,8 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
 }
 function makeCommand(r,provider="chatgpt") {
   const t=(en,es)=>r.language==="en"?en:es;
+  const overheadLock=r.style==="vtt" ? t("Overhead camera lock: keep the camera directly above the board, approximately 90 degrees above ground, for every occupied frame in every sheet. The crown, shoulders, back, wings and upper surfaces dominate; the face, torso and legs are strongly foreshortened and may be occluded. Maintain a single camera and body scale while the character rotates, walks, dodges, casts, falls or recovers. All feet and limbs remain anatomically connected. Avoid eye-level portrait poses. Render original identity and equipment from above, preserving the anatomical side of held objects. Match ground anchor and silhouette across frames.",
+    "Cámara cenital fija: mantén la cámara directamente sobre el tablero, aproximadamente a 90 grados del suelo, en cada cuadro ocupado de todas las hojas. La coronilla, los hombros, la espalda, las alas y las superficies superiores dominan la figura; el rostro, torso y piernas quedan muy acortados por perspectiva y pueden estar ocultos. Conserva cámara y escala al girar, caminar, esquivar, lanzar magia, caer o recuperarse. Mantén pies y extremidades conectados anatómicamente. Evita poses de retrato a la altura de los ojos. Dibuja la identidad y el equipo originales desde arriba y conserva el lado anatómico de cada objeto. Mantén el ancla y la silueta coherentes entre cuadros."):"";
   const cameraLock=r.style==="oblique" ? t("Camera lock applies to every occupied frame in every sheet: walk, crouched movement, all eight directions, front and rear idle, gestures, attacks, dodges, spells, conditions, hits, wounded, fall, ground, recovery and fallback poses. Keep the same elevated camera position and field of view; rotate the character around the vertical axis to change direction. Keep the map axes fixed. Do not rotate or tilt the camera when the body crouches, falls or turns. Show the rear of the body when facing north and ensure feet contact the same ground plane. Match framing and anatomical scale across every transition.", "La cámara fija se aplica a cada cuadro ocupado de todas las hojas: marcha, sigilo, ocho direcciones, reposos de frente y espalda, gestos, ataques, esquivas, magia, estados, daño, heridas, caída, suelo, recuperación y poses estáticas. Conserva la misma posición elevada y campo de visión; gira el personaje sobre su eje vertical para cambiar de dirección. Mantén fijos los ejes del mapa. No gires ni inclines la cámara al agacharse, caer o voltearse. Al norte muestra la espalda y mantén los pies sobre el mismo plano de suelo. Conserva el encuadre y la escala anatómica en todas las transiciones."):"";
   const points=r.anatomy.map(p=>p.label+" = "+(p.source==="unplaced"?t("locate on original","ubicar en el original"):p.hidden?t("hidden","oculta"):p.x+", "+p.y)).join(" | ");
   const lines=[...new Set([...sheetOrder,...Object.keys(r.dimensions)])].filter(file=>r.dimensions[file]).map(file=>file+" "+r.dimensions[file].join(" × "));
@@ -116,7 +137,7 @@ function makeCommand(r,provider="chatgpt") {
     t("Reopen the ZIP. Decode all "+Object.keys(r.dimensions).length+" WebPs, check dimensions, alpha, distinct animation poses and occupied cells, and resolve every manifest path. Report any visual issues at the end with file and cell number. Complete the archive without waiting for intermediate approval. If interrupted, resume at the first missing or invalid sheet.","Vuelve a abrir el ZIP. Decodifica los "+Object.keys(r.dimensions).length+" WebP y comprueba dimensiones, alfa, poses distintas y celdas ocupadas. Verifica todas las rutas del manifiesto y señala al final los problemas visuales con archivo y número de celda. Completa el ZIP sin esperar aprobaciones intermedias. Si se interrumpe el trabajo, retoma la primera hoja ausente o incorrecta."),
     t("Mandatory for every delivered WebP, including movement, idle, combat, conditions, health, generic magic and all single-frame fallback files: encode true alpha. Every pixel outside the subject and every unused cell must have alpha 0, including gaps between limbs, wings and equipment. Preserve intentional semi-transparent edges and effects; never include a painted checkerboard, solid rectangle, background or opaque padding. After encoding and reopening each final WebP, inspect its decoded alpha and composite every occupied cell on both light and dark backgrounds. Correct any opaque background or fringe before final packaging.","Obligatorio para cada WebP entregado, incluidos movimiento, reposo, combate, condiciones, salud, magia genérica y todos los archivos estáticos: codifica transparencia alfa real. Cada píxel fuera de la figura y cada celda sin uso debe tener alfa 0, incluso los huecos entre extremidades, alas y equipo. Conserva los bordes y efectos semitransparentes intencionales; evita fondos pintados, tableros de cuadros, rectángulos sólidos y relleno opaco. Después de codificar y volver a abrir cada WebP final, inspecciona su alfa decodificado y compón cada celda ocupada sobre fondo claro y oscuro. Corrige cualquier fondo opaco o halo antes de empaquetar."),
     t("wound-s.webp uses 8 columns by 6 rows of 256 px. Row 0 contains eight wounded breathing levels; rows 1–4 contain eight progressive levels for each of four pain gestures. Row 5 contains three two-frame hit reactions and transition cells 46–47. All poses face south. For actions or conditions from behind, the module displays the front-facing action and returns to the previous direction. Do not draw wound-n.webp.","wound-s.webp usa 8 columnas por 6 filas de 256 px. La fila 0 contiene ocho niveles de respiración herida; las filas 1–4 contienen ocho niveles progresivos para cada uno de cuatro gestos de dolor. La fila 5 contiene tres reacciones de daño de dos cuadros y las celdas 46–47 de transición. Todas las poses miran al sur. Para acciones o condiciones de espaldas, el módulo muestra la acción de frente y vuelve a la dirección previa. No dibujes wound-n.webp."),
-    cameraLock,r.transparency,r.firstMotionBatch,r.poseMap.instructions,
+    cameraLock,overheadLock,r.transparency,r.firstMotionBatch,r.poseMap.instructions,
     r.presentation,t("Resting pose: ","Postura: ")+r.variation+".",r.grip?t("Equipment notes (the original image determines visible grips): ","Notas de equipo (la ilustración determina el agarre visible): ")+r.grip:"",
     r.reviewed?t("Reviewed anatomy map: ","Mapa anatómico revisado: ")+points:
       t("Preflight before drawing: inspect the original for one whole figure, including crown and both soles. If cropped, ask for a full-body reference. Locate missing landmarks from the image and verify suggested coordinates, handedness, grips and foot contacts. Mark genuinely obscured joints as hidden. Available landmarks: ",
