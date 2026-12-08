@@ -225,7 +225,11 @@ function refreshPreview(){
   const style=$("format").value, overhead=style==="vtt";
   const oblique=style==="oblique";
   preview.hidden=oblique; $("obliquePreview").hidden=!oblique;
-  if(oblique)return;
+  if(oblique){
+    $("obliquePreview").classList.toggle("paused",paused);
+    $("obliquePlayback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
+    return;
+  }
   const file="luma-"+style+"-walk.webp";
   preview.dataset.style=style;
   if($("walkStrip").getAttribute("src")!=="assets/"+file)$("walkStrip").src="assets/"+file;
@@ -235,6 +239,7 @@ function refreshPreview(){
   $("playback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
 }
 $("playback").onclick=()=>{paused=!paused;refreshPreview();};
+$("obliquePlayback").onclick=()=>{paused=!paused;refreshPreview();};
 $("previewAngle").onchange=refreshPreview;
 $("format").addEventListener("change",()=>{invalidate();refreshPreview();});
 reduced.addEventListener("change",e=>{paused=e.matches;refreshPreview();});
