@@ -223,32 +223,44 @@ const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;
 const obliqueToken=$("obliqueToken");
 const obliqueRoute=[[1,1],[2,1],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[1,1]];
-let obliqueStep=0, obliqueTime=0, previousTick=null, obliqueChoice=1;
-let obliquePauseMs=(2+Math.floor(Math.random()*3))*3200;
+let obliqueStep=0, obliqueTime=0, previousTick=null, demoStyle="", actions=[1,2];
+const demoClips={1:{ms:150,frames:[0,1,2,3]},2:{ms:106,frames:[0,1,2,3,0]},3:{ms:102,frames:[0,1,2,3]}};
+function chooseActions(style){
+  const options=style==="vtt"?[1,2]:[1,2,3];
+  const first=Math.floor(Math.random()*options.length);
+  return [options[first],options[(first+1+Math.floor(Math.random()*(options.length-1)))%options.length]];
+}
 function drawOblique(now){
-  if(previousTick!==null && !paused && !document.hidden && $("format").value==="oblique")
+  const style=$("format").value,active=style==="oblique"||style==="vtt";
+  if(style!==demoStyle){demoStyle=style;obliqueStep=0;obliqueTime=0;actions=chooseActions(style);}
+  if(previousTick!==null && !paused && !document.hidden && active)
     obliqueTime+=Math.min(now-previousTick,50);
   previousTick=now;
-  let pauseMs=obliquePauseMs;
-  const actionMs=[0,2200,2000,2300][obliqueChoice], travelMs=1200;
-  if(obliqueTime>=pauseMs+actionMs+travelMs){
+  const pauseMs=3200,travelMs=1200,duration=clip=>clip.ms*clip.frames.length;
+  let first=demoClips[actions[0]],second=demoClips[actions[1]];
+  let firstEnd=pauseMs+duration(first),secondEnd=firstEnd+duration(second);
+  if(obliqueTime>=secondEnd+travelMs){
     obliqueTime=0;
     obliqueStep=(obliqueStep+1)%(obliqueRoute.length-1);
-    obliqueChoice=1+Math.floor(Math.random()*3);
-    obliquePauseMs=(2+Math.floor(Math.random()*3))*3200;
-    pauseMs=obliquePauseMs;
+    actions=chooseActions(style);
+    first=demoClips[actions[0]];second=demoClips[actions[1]];
+    firstEnd=pauseMs+duration(first);secondEnd=firstEnd+duration(second);
   }
   const a=obliqueRoute[obliqueStep],b=obliqueRoute[obliqueStep+1];
-  let row=0,frame=0,image="assets/vlad-preview-actions.webp",progress=0,state="idle";
-  if(obliqueTime>=pauseMs+actionMs){
-    progress=Math.min(1,(obliqueTime-pauseMs-actionMs)/travelMs);
+  const name=style==="vtt"?"lory":"vlad";
+  let row=0,frame=0,image="assets/"+name+"-preview-actions.webp",progress=0,state="idle";
+  if(obliqueTime>=secondEnd){
+    progress=Math.min(1,(obliqueTime-secondEnd)/travelMs);
     row=b[0]>a[0]?1:b[0]<a[0]?3:b[1]>a[1]?0:2;
-    frame=Math.floor((obliqueTime-pauseMs-actionMs)%720/180);
-    image="assets/vlad-preview-directions.webp";
+    const cycle=style==="vtt"?488:720;
+    frame=Math.floor((obliqueTime-secondEnd)%cycle/(cycle/4));
+    image="assets/"+name+"-preview-directions.webp";
     state="walk";
   }else if(obliqueTime>=pauseMs){
-    row=obliqueChoice;
-    frame=Math.min(3,Math.floor((obliqueTime-pauseMs)*4/actionMs));
+    const playingFirst=obliqueTime<firstEnd,clip=playingFirst?first:second;
+    row=actions[playingFirst?0:1];
+    const elapsed=obliqueTime-(playingFirst?pauseMs:firstEnd);
+    frame=clip.frames[Math.min(clip.frames.length-1,Math.floor(elapsed/clip.ms))];
     state=["idle","spell","dodge","attack"][row];
   }else{
     frame=[0,1,2,1][Math.floor(obliqueTime/800)%4];
@@ -263,9 +275,9 @@ function drawOblique(now){
 requestAnimationFrame(drawOblique);
 function refreshPreview(){
   const style=$("format").value, overhead=style==="vtt";
-  const oblique=style==="oblique";
-  preview.hidden=oblique; $("obliquePreview").hidden=!oblique;
-  if(oblique){
+  const board=style==="oblique"||overhead;
+  preview.hidden=board; $("obliquePreview").hidden=!board;
+  if(board){
     $("obliquePreview").classList.toggle("paused",paused);
     $("obliquePlayback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
     return;
