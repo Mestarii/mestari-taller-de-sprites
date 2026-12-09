@@ -222,6 +222,9 @@ const preview=$("motionPreview");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;
 const obliqueToken=$("obliqueToken");
+const idleBlend=document.createElement("span");
+idleBlend.className="idle-blend";
+obliqueToken.appendChild(idleBlend);
 const obliqueRoute=[[1,1],[2,1],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[1,1]];
 let obliqueStep=0, obliqueTime=0, previousTick=null, demoStyle="", actions=[1,2];
 const demoClips={1:{ms:150,frames:[0,1,2,3]},2:{ms:106,frames:[0,1,2,3,0]},3:{ms:102,frames:[0,1,2,3]}};
@@ -249,6 +252,7 @@ function drawOblique(now){
   const a=obliqueRoute[obliqueStep],b=obliqueRoute[obliqueStep+1];
   const name=style==="vtt"?"lory":"vlad";
   let row=0,frame=0,image="assets/"+name+"-preview-actions.webp",progress=0,state="idle";
+  let spriteSize="400% 400%",blendOpacity=0,blendPosition="0% 0%";
   if(obliqueTime>=secondEnd){
     progress=Math.min(1,(obliqueTime-secondEnd)/travelMs);
     row=b[0]>a[0]?1:b[0]<a[0]?3:b[1]>a[1]?0:2;
@@ -262,13 +266,28 @@ function drawOblique(now){
     const elapsed=obliqueTime-(playingFirst?pauseMs:firstEnd);
     frame=clip.frames[Math.min(clip.frames.length-1,Math.floor(elapsed/clip.ms))];
     state=["idle","spell","dodge","attack"][row];
+  }else if(style==="oblique"){
+    // A short glance with eight drawings; the final portion returns to neutral.
+    const sequence=[0,1,2,3,4,3,2,1,0];
+    const phase=Math.min(obliqueTime/240,sequence.length-1);
+    const index=Math.floor(phase),current=sequence[index],next=sequence[Math.min(index+1,sequence.length-1)];
+    image="assets/vlad-idle-turn-v2.webp";spriteSize="400% 200%";
+    frame=current%4;row=Math.floor(current/4)*3;
+    blendPosition=(next%4*100/3)+"% "+(Math.floor(next/4)*100)+"%";
+    // Blend only the last part of a frame to avoid conspicuous double outlines.
+    blendOpacity=Math.max(0,(phase-index-0.72)/0.28);
   }else{
     frame=[0,1,2,1][Math.floor(obliqueTime/800)%4];
   }
   obliqueToken.style.left=((a[0]+(b[0]-a[0])*progress)*100/3)+"%";
   obliqueToken.style.top=((a[1]+(b[1]-a[1])*progress)*100/3)+"%";
   obliqueToken.style.backgroundImage='url("'+image+'")';
+  obliqueToken.style.backgroundSize=spriteSize;
   obliqueToken.style.backgroundPosition=(frame*100/3)+"% "+(row*100/3)+"%";
+  idleBlend.style.backgroundImage='url("'+image+'")';
+  idleBlend.style.backgroundSize=spriteSize;
+  idleBlend.style.backgroundPosition=blendPosition;
+  idleBlend.style.opacity=blendOpacity;
   obliqueToken.dataset.state=state;
   requestAnimationFrame(drawOblique);
 }
