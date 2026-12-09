@@ -225,6 +225,15 @@ const obliqueToken=$("obliqueToken");
 const idleBlend=document.createElement("span");
 idleBlend.className="idle-blend";
 obliqueToken.appendChild(idleBlend);
+// A CSS background is otherwise cleared while a new atlas is still loading.
+// Keep the previously displayed pose until the replacement can be drawn.
+const previewImages=new Map();
+for(const name of ["vlad-preview-actions.webp","vlad-preview-directions.webp","vlad-idle-turn-v2.webp","lory-preview-actions.webp","lory-preview-directions.webp"]) {
+  const path="assets/"+name,img=new Image();
+  const entry={ready:false};previewImages.set(path,entry);
+  img.onload=()=>{entry.ready=img.naturalWidth>0 && img.naturalHeight>0};
+  img.src=path;
+}
 const obliqueRoute=[[1,1],[2,1],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[1,1]];
 let obliqueStep=0, obliqueTime=0, previousTick=null, demoStyle="", actions=[1,2];
 const demoClips={1:{durations:[150,140,160,200],frames:[0,1,2,3]},2:{durations:[130,110,130,160,160],frames:[0,1,2,3,0]},3:{durations:[140,115,120,190],frames:[0,1,2,3]}};
@@ -283,14 +292,16 @@ function drawOblique(now){
   }
   obliqueToken.style.left=((a[0]+(b[0]-a[0])*progress)*100/3)+"%";
   obliqueToken.style.top=((a[1]+(b[1]-a[1])*progress)*100/3)+"%";
-  obliqueToken.style.backgroundImage='url("'+image+'")';
-  obliqueToken.style.backgroundSize=spriteSize;
-  obliqueToken.style.backgroundPosition=(frame*100/3)+"% "+(row*100/3)+"%";
-  idleBlend.style.backgroundImage='url("'+image+'")';
-  idleBlend.style.backgroundSize=spriteSize;
-  idleBlend.style.backgroundPosition=blendPosition;
-  idleBlend.style.opacity=blendOpacity;
-  obliqueToken.dataset.state=state;
+  if(previewImages.get(image)?.ready){
+    obliqueToken.style.backgroundImage='url("'+image+'")';
+    obliqueToken.style.backgroundSize=spriteSize;
+    obliqueToken.style.backgroundPosition=(frame*100/3)+"% "+(row*100/3)+"%";
+    idleBlend.style.backgroundImage='url("'+image+'")';
+    idleBlend.style.backgroundSize=spriteSize;
+    idleBlend.style.backgroundPosition=blendPosition;
+    idleBlend.style.opacity=blendOpacity;
+    obliqueToken.dataset.state=state;
+  }
   requestAnimationFrame(drawOblique);
 }
 requestAnimationFrame(drawOblique);
