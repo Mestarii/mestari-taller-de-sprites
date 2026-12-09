@@ -8,7 +8,6 @@ header nav{display:flex;align-items:center;gap:16px}#language{color:#f8f3e4;bord
 .preview-grid{display:grid;place-items:center;background-color:#e6e2d2;background-image:linear-gradient(#9ba48d55 1px,transparent 1px),linear-gradient(90deg,#9ba48d55 1px,transparent 1px);background-size:36px 36px}
 .frame-window{position:relative;width:144px;height:144px;overflow:hidden;--frames:8;--row:0;--duration:488ms}
 #walkStrip{position:absolute;top:calc(var(--row)*-100%);left:0;width:calc(100% * var(--frames));height:auto;max-width:none;animation:walk-frames var(--duration) steps(var(--frames),end) infinite}
-.motion-preview[data-style=pixel] #walkStrip{image-rendering:pixelated}
 .motion-preview[data-style=vtt] .frame-window{--frames:4;--duration:520ms}
 .motion-preview.paused #walkStrip{animation-play-state:paused}
 @keyframes walk-frames{to{transform:translateX(-100%)}}
