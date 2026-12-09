@@ -227,7 +227,7 @@ idleBlend.className="idle-blend";
 obliqueToken.appendChild(idleBlend);
 const obliqueRoute=[[1,1],[2,1],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[1,1]];
 let obliqueStep=0, obliqueTime=0, previousTick=null, demoStyle="", actions=[1,2];
-const demoClips={1:{ms:150,frames:[0,1,2,3]},2:{ms:106,frames:[0,1,2,3,0]},3:{ms:102,frames:[0,1,2,3]}};
+const demoClips={1:{durations:[150,140,160,200],frames:[0,1,2,3]},2:{durations:[130,110,130,160,160],frames:[0,1,2,3,0]},3:{durations:[140,115,120,190],frames:[0,1,2,3]}};
 function chooseActions(style){
   const options=style==="vtt"?[1,2]:[1,2,3];
   const first=Math.floor(Math.random()*options.length);
@@ -239,7 +239,7 @@ function drawOblique(now){
   if(previousTick!==null && !paused && !document.hidden && active)
     obliqueTime+=Math.min(now-previousTick,50);
   previousTick=now;
-  const pauseMs=3200,travelMs=1200,duration=clip=>clip.ms*clip.frames.length;
+  const pauseMs=3200,travelMs=1200,duration=clip=>clip.durations.reduce((a,b)=>a+b,0);
   let first=demoClips[actions[0]],second=demoClips[actions[1]];
   let firstEnd=pauseMs+duration(first),secondEnd=firstEnd+duration(second);
   if(obliqueTime>=secondEnd+travelMs){
@@ -264,7 +264,9 @@ function drawOblique(now){
     const playingFirst=obliqueTime<firstEnd,clip=playingFirst?first:second;
     row=actions[playingFirst?0:1];
     const elapsed=obliqueTime-(playingFirst?pauseMs:firstEnd);
-    frame=clip.frames[Math.min(clip.frames.length-1,Math.floor(elapsed/clip.ms))];
+    let remaining=elapsed,offset=0;
+    while(offset<clip.frames.length-1 && remaining>=clip.durations[offset]) remaining-=clip.durations[offset++];
+    frame=clip.frames[offset];
     state=["idle","spell","dodge","attack"][row];
   }else if(style==="oblique"){
     // A short glance with eight drawings; the final portion returns to neutral.
