@@ -200,21 +200,23 @@ function generate(focusResult=true){
     if(focusResult)$("feedback").scrollIntoView({block:"nearest"});
   }
 }
-async function downloadPrompt(provider){
+async function copyPrompt(provider){
   await opening;
   selectedAI=provider;
   generate();
-  if(result)save($("command").value,result.manifest.id+"-"+provider+".txt","text/plain;charset=utf-8");
+  if(result)await copyText("command");
 }
-$("chatPrompt").onclick=()=>downloadPrompt("chatgpt");
-$("geminiPrompt").onclick=()=>downloadPrompt("gemini");
-function save(text,name,type){
-  const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
-}
+$("chatPrompt").onclick=()=>copyPrompt("chatgpt");
+$("geminiPrompt").onclick=()=>copyPrompt("gemini");
 async function copyText(field){
   if(!result)return;
   try{await navigator.clipboard.writeText($(field).value);notice("feedback","copied");}
-  catch{$(field).select();notice("feedback",document.execCommand("copy")?"copied":"copyManually");}
+  catch{
+    $(field).focus();$(field).select();
+    let copied=false;
+    try{copied=document.execCommand("copy");}catch{}
+    notice("feedback",copied?"copied":"copyManually");
+  }
 }
 $("copy").onclick=()=>copyText("command");
 
