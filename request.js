@@ -89,13 +89,24 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
         clip.sheet.startsWith("magic")?[150,140,160,200]:[140,115,120,190];
   }
   if(format==="vtt"){
-    for(const key of ["melee","ranged"]){
-      delete dimensions[manifest.motion.combat.sheets[key]];
-      delete manifest.motion.combat.sheets[key];
-      delete manifest.motion.special.layouts[key];
+    manifest.anchor={x:0.5,y:0.5};
+    motion.actionFacing="overhead-south";
+    motion.neutralIdle={orientations:{},directionalBreathing:true};
+    for(const key of ["live-s","live-n","wound-s"]){
+      const sheets=key==="wound-s"?motion.health.sheets:motion.postures.sheets;
+      delete dimensions[sheets[key]];delete sheets[key];delete motion.special.layouts[key];
     }
-    for(const key of ["unarmed","swing","thrust","draw","aim","throw"])
-      delete manifest.motion.combat.clips[key];
+    delete motion.health.wounds;
+    for(const key of ["melee","ranged"]){
+      delete dimensions[motion.combat.sheets[key]];
+      delete motion.combat.sheets[key];delete motion.special.layouts[key];
+    }
+    motion.combat.sheets.strike="combat-strike.webp";
+    motion.special.layouts.strike={columns:4,cell:256};dimensions["combat-strike.webp"]=[1024,512];
+    for(const key of ["unarmed","swing","thrust","draw","aim","throw"]){
+      const clip=motion.combat.clips[key];
+      clip.sheet="strike";clip.frames=["draw","aim","throw"].includes(key)?[4,5,6,7]:[0,1,2,3];
+    }
   }
   if(noMagic){
     delete dimensions["combat-magic1.webp"];delete dimensions["combat-magic2.webp"];
@@ -128,7 +139,7 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
       "Use the full-body neutral pose as the internal master. Uniformly enlarge the complete figure as much as the widest and tallest pose permits, with a consistent transparent safety margin. Align the pelvis and midpoint between the two foot contacts to the cell center horizontally. Keep a common foot-contact baseline and anchor throughout the package, allowing full wings, equipment and effects without cropping. Do not stretch individual poses.",
       "Usa la pose neutra de cuerpo entero como maestra interna. Amplía uniformemente la figura completa tanto como lo permitan las poses más anchas y altas, dejando un margen transparente constante. Alinea horizontalmente la pelvis y el punto medio entre ambos apoyos al centro de la celda. Conserva la misma línea de apoyo y ancla en todo el paquete, con espacio para alas, equipo y efectos sin recortes. No estires poses por separado.");
   }
-  return {schema:"mestari-sprite-request/v4",module:"0.9.3",language,source,
+  return {schema:"mestari-sprite-request/v4",module:format==="vtt"?"0.9.5":"0.9.3",language,source,
     firstMotionBatch:choose(
       "Start drawing immediately. Take the master through an eight-frame southward stride in the first batch: left heel contacts, left leg takes weight, right foot passes, right knee leads; right heel contacts, right leg takes weight, left foot passes, left knee leads back to frame zero. Keep the pelvis over the supporting foot. Preserve the anatomical side of every held object. Use the approved walk slots 0–7 of s.webp in reading order. Treat this cycle as the first internal milestone and continue directly through every listed sheet. A base portrait alone leaves the movement request unfinished. All production instructions are contained here; the game installation and art from other characters are unnecessary.",
       "Empieza a dibujar de inmediato. En el primer lote pasa de la maestra a ocho cuadros de marcha hacia el sur: contacto del talón izquierdo, carga de la pierna izquierda, paso del pie derecho, avance de la rodilla derecha; contacto del talón derecho, carga de la pierna derecha, paso del pie izquierdo y avance de la rodilla izquierda hasta enlazar con el primer cuadro. Sitúa la pelvis sobre el pie de apoyo. Conserva el lado anatómico de cada objeto en mano. Usa las casillas de marcha 0–7 de s.webp en orden de lectura. Usa ese ciclo como primer paso interno y continúa directamente con cada hoja enumerada. El encargo de movimiento sigue abierto si solo existe un retrato base. Aquí están todas las instrucciones de producción; la instalación del juego y el arte de otros personajes son innecesarios."),
@@ -145,7 +156,28 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
       "Dibuja cada maestra, lote y hoja intermedia sobre blanco puro uniforme (#FFFFFF), incluidos los huecos. Conserva la figura en una capa independiente o guarda su máscara. Al exportar los WebP elimina únicamente el fondo blanco mediante esa máscara. Conserva telas blancas, ojos, brillos de armadura y efectos translúcidos. Márgenes, huecos interiores y celdas vacías deben decodificar con alfa 0. Comprueba los bordes de los archivos finales sobre blanco y gris oscuro."),
     style:format,noMagic,reviewed,presentation:formats[format],variation,grip,anatomy,brief,dimensions,conditionRows:LUMA.statusRows,manifest};
 }
+function overheadCommand(r,provider){
+  const t=(en,es)=>r.language==="en"?en:es;
+  const keys=r.anatomy.map(p=>[p.key,p.hidden?"hidden":p.source==="unplaced"?"inspect":[p.x,p.y]]);
+  const health=r.brief.find(line=>line.includes("health.webp"));
+  return [
+    t("Use your image and file tools to generate the entire Foundry package now and return one downloadable ZIP. Work through the inventory in order without intermediate approvals. If a tool blocks completion, state precisely what remains.","Usa tus herramientas de imagen y archivos para generar el paquete completo de Foundry y entregar un ZIP descargable. Recorre el inventario en orden sin pedir aprobaciones intermedias. Si una herramienta impide terminar, indica exactamente qué falta."),
+    t("Use only the attached figure for its face, proportions, palette, light, costume, equipment and grips. All landmarks are in normalized coordinates of the uploaded picture; project them into each new pose and preserve anatomical sides and occlusion.","Usa únicamente la figura adjunta para rostro, proporciones, paleta, luz, prendas, equipo y agarres. Los nodos son coordenadas normalizadas de la imagen subida; proyéctalos en cada pose y conserva lados anatómicos y oclusiones."),
+    JSON.stringify({reference:r.source.filename,sourceTorso:r.poseMap.sourceTorsoView,landmarks:keys,pose:r.variation,equipment:r.grip}),
+    t("OVERHEAD ONLY. Fixed orthographic camera directly above the board (90 degrees) for every frame, including falls. Crown, shoulder tops, wing roots and upper surfaces dominate; allow head and torso to obscure limbs naturally. Keep the footprint centered at cell center and register the supporting limb. All rotations are on the map plane. Leave space around the figure for rotation. Never tilt up to display the face. Use crisp individual poses, stable volume, one silhouette per limb, no crossfades.","SOLO OVERHEAD. Cámara ortográfica fija directamente encima del tablero (90 grados) en todos los cuadros, también en las caídas. Dominan coronilla, hombros, raíces de alas y superficies superiores; cabeza y torso pueden ocultar las extremidades de forma natural. Centra la huella en la celda y fija el apoyo. Todos los giros ocurren en el plano del mapa. Deja margen para el giro. Nunca bajes la cámara para mostrar el rostro. Poses individuales nítidas, volumen estable, una silueta por extremidad y sin fundidos."),
+    t("Request transparent RGBA backgrounds in every generation, including masters. In all final WebPs every exterior, internal gap and unused cell must have alpha 0; retain white details and translucent effects. Check over light and dark backgrounds. No painted checkerboard, floor, ground shadow or halo.","Solicita fondo RGBA transparente en cada generación, incluidas las maestras. En todos los WebP finales el exterior, los huecos y las celdas vacías tienen alfa 0; conserva detalles blancos y efectos translúcidos. Comprueba sobre fondo claro y oscuro. Sin tablero de cuadros dibujado, suelo, sombra de suelo ni halo."),
+    t("Eight compass sheets, 7 columns of 256 px. Draw gait 0–7, crouched gait 8–15, standing breath levels 16–19 and crouched hold 20 in each facing. The breathing levels travel out and back. Use weight transfer, shoulder movement and trailing cloth, not facial blinks or garment inspection. Read every sheet left-to-right, top-to-bottom from index 0.","Ocho hojas de rumbo, 7 columnas de 256 px. Dibuja marcha 0–7, sigilo 8–15, niveles de respiración quieta 16–19 y reposo agachado 20 para cada rumbo. La respiración se recorre de ida y vuelta. Expresa vida con apoyos, hombros y tela; omite pestañeos e inspección de ropa. Numera cada hoja desde 0 de izquierda a derecha y de arriba abajo."),
+    t("Combat art faces due south (towards the bottom edge); keep the pivot at cell center. The module aims the attack at the target. combat-strike: 0–3 close strike and 4–7 ranged release, each with anticipation, extension, contact and recovery. combat-dodge: three rows of four (backstep guard, hop back, sidestep back). Use the exact manifest timings. rage: 0–3 brace, 4–7 tense breathing loop, 8–11 release. Show changes in shoulders, hips and silhouette from above.","Dibuja las acciones de combate hacia el sur (borde inferior), con pivote en el centro. El módulo orienta el ataque al objetivo. combat-strike: 0–3 golpe cercano y 4–7 ataque a distancia, cada uno con preparación, extensión, contacto y recuperación. combat-dodge: tres filas de cuatro (guardia retrocediendo, salto atrás, paso lateral atrás). Respeta los tiempos del manifiesto. rage: 0–3 afianzar apoyos, 4–7 respiración tensa en bucle, 8–11 recuperación. Expresa el cambio en hombros, cadera y silueta desde arriba."),
+    health,
+    t("For grappled and restrained, mime the constraint with the original body only. For each condition row draw entry, hold and subtle variation. Use only the listed files. Reuse 512 px fallback poses from s[16], s[2], health[3,0,11,15], status-control[1] respectively for standing, run, tired, hurt, down, recover, condition. Draw spell.webp as one generic south-facing casting pose.","Para agarre y restricción, simula el efecto solo con el cuerpo original. Para cada fila de condición dibuja entrada, postura sostenida y variación leve. Usa solo los archivos listados. Reutiliza a 512 px s[16], s[2], health[3,0,11,15] y status-control[1] para standing, run, tired, hurt, down, recover y condition respectivamente. Dibuja spell.webp como pose genérica de conjuro hacia el sur."),
+    r.noMagic?t("All spells use spell.webp.","Todos los conjuros usan spell.webp."):t("Draw one four-frame row per school in the order of the manifest: gather, cast, peak, dissipate. Effects share the south-facing axis of the caster.","Dibuja una fila de cuatro cuadros por escuela en el orden del manifiesto: reunir, lanzar, culminar y disipar. Los efectos comparten el eje sur del lanzador."),
+    JSON.stringify({provider,module:r.module,inventory:r.dimensions,conditionRows:r.conditionRows}),
+    t("Decode the finished sheets and verify every referenced cell, alpha, size, transitions and loop seams at board scale. Package the sheets and the following sprite-manifest.json in assets/","Decodifica las hojas y verifica cada celda referenciada, alfa, tamaño, transiciones y cierres de bucle a escala de casilla. Empaqueta las hojas y el siguiente sprite-manifest.json en assets/")+r.manifest.id+"/.",
+    JSON.stringify(r.manifest)
+  ].join("\n\n");
+}
 function makeCommand(r,provider="chatgpt") {
+  if(r.style==="vtt")return overheadCommand(r,provider);
   const t=(en,es)=>r.language==="en"?en:es;
   const foundryPlane=t("Foundry draws each token as a flat image on a two-dimensional, top-down map. Depict depth entirely in the character artwork: the contact point lies on the map plane, the head, torso, limbs and equipment are projected consistently toward the overhead viewer. Center the footprint in the token square, keep the projected center and scale stable across frames, and account for wings and equipment without clipping. Angles describe the illustration only; do not rotate, tilt, skew or alter the Foundry canvas, grid, or token document. Do not draw a map or grid into the WebP.",
   "Foundry dibuja cada token como una imagen plana sobre un mapa bidimensional visto desde arriba. Representa la profundidad en el dibujo del personaje: el apoyo está sobre el plano del mapa y cabeza, torso, extremidades y equipo se proyectan coherentemente hacia el observador elevado. Centra la huella en la casilla y conserva el centro proyectado y la escala entre cuadros, con espacio para alas y equipo sin recortes. Los grados describen únicamente la ilustración; no gires, inclines ni deformes el lienzo, la cuadrícula o el documento del token. No dibujes mapa ni cuadrícula dentro del WebP.");
