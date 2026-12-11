@@ -309,6 +309,13 @@ async function copyText(field){
   }
 }
 $("copy").onclick=()=>copyText("command");
+$("downloadRequest").onclick=()=>{
+  if(!result)return;
+  const url=URL.createObjectURL(new Blob([$("command").value],{type:"application/json"}));
+  const link=document.createElement("a");
+  link.href=url;link.download=result.manifest.id+"-"+selectedAI+"-request.json";
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 
 const preview=$("motionPreview");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
