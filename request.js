@@ -168,7 +168,7 @@ function characterArtRules(r){
       "Anima el traslado del peso entre pelvis, rodilla y pie de apoyo. Conserva la longitud de los huesos y el recorrido natural de las articulaciones; el pelo y la tela siguen los cambios de dirección con un leve retraso. Reproduce cada secuencia con los tiempos del manifiesto, incluido el cierre del ciclo y las transiciones de entrada y salida del reposo. Corrige saltos de pose, luz o contorno de un solo cuadro y huecos de pelo o ropa que parpadeen sin un movimiento que los explique.")
   ].join("\n");
 }
-function finalFrameCheck(r){
+function finalFrameCheck(r,includeScript=true){
   const t=(en,es)=>r.language==="en"?en:es;
   const checks=[
     t("Before delivering, reopen the actual ZIP and decode the WebPs. Use the manifest indices and exclude intentionally unused slots. For every occupied cell verify a visible character, not just any nonzero alpha: compare the opaque body area against a neutral cell at the same scale. Flag cells with very little body area for visual inspection on both light and dark backgrounds. A spark, smoke or detached equipment alone fails. Permit foreshortening, crouching and prone poses when the body is present.",
@@ -182,6 +182,7 @@ function finalFrameCheck(r){
     t("Repair affected file/cell indices, repack and recheck internally before the single ZIP delivery. If a check could not be run, say which one.",
       "Corrige los archivos y celdas afectados, vuelve a empaquetar y repite la comprobación interna antes de entregar el único ZIP. Si alguna comprobación no se pudo ejecutar, identifica cuál.")
   ];
+  if(!includeScript)return checks.join(" ");
   return checks.join(" ") + "\n" + t("Run the following Python/Pillow check against the final ZIP (pass its path as argv[1]), or perform equivalent checks with available file tools. Inspect flagged cells before deciding whether to redraw them. Do not include the checker in the package.", "Ejecuta esta comprobación con Python/Pillow sobre el ZIP final (pasa la ruta en argv[1]), o realiza comprobaciones equivalentes con las herramientas disponibles. Revisa visualmente las celdas señaladas antes de decidir si requieren retoque. Excluye el verificador del paquete.") + "\n" + String.raw`import io, json, sys, zipfile
 from pathlib import PurePosixPath
 from PIL import Image, ImageChops, ImageFilter
@@ -295,8 +296,8 @@ function overheadInstructions(r){
 }
 function makeCommand(r,provider="chatgpt") {
   const instructions=r.language==="en"
-    ? "In Gemini Images, use Nano Banana 3 if available. Use the original downloadable transparent PNGs as the source art for every WebP. Preserve their alpha channel throughout cropping, atlas assembly and export. A chat preview or screenshot can flatten the background. Reopen the WebPs inside the finished ZIP and composite them over saturated teal: through each actual opening between hair locks or in clothing the teal must show with alpha 0 in the opening itself. Preserve pale strands, fabric and soft edges. Repair affected masks before delivery."
-    : "En Gemini → Imágenes, usa Nano Banana 3 si está disponible. Usa los PNG transparentes originales disponibles para descarga como origen de cada WebP. Conserva su canal alfa al recortar, montar las hojas y exportar. Una vista previa del chat o una captura puede aplanar el fondo. Abre de nuevo los WebP del ZIP final y compónlos sobre turquesa intenso: el turquesa debe verse en cada hueco real entre mechones o en la ropa, con alfa 0 en el interior del hueco. Conserva las hebras claras, las telas y los bordes suaves. Corrige las máscaras afectadas antes de entregar.";
+    ? "Execute in this Gemini Task. Use the task's available image tools (Nano Banana 3 if available) and file tools. Start with actual artwork for the first required movement sheet; use its original transparent PNG output as a task file, generated attachment or file-tool input wherever supported. Use original image data, never a flattened preview. Verify that this real output can reach the encoder before spending credits on further sheets. Keep this handoff internal. If one transfer path fails, try another supported task-file path. If the image bytes genuinely cannot be passed, identify the failed operation and keep any real output already produced."
+    : "Ejecuta el encargo en esta Tarea de Gemini. Usa sus herramientas de imagen (Nano Banana 3 si está disponible) y de archivos. Empieza con arte real para la primera hoja de movimiento; utiliza el PNG transparente original como archivo de la tarea, adjunto generado o entrada de la herramienta de archivos cuando esté disponible. Usa los datos originales, nunca una vista previa aplanada. Comprueba que ese resultado real llegue al codificador antes de gastar créditos en las demás hojas. Haz este paso internamente. Si una vía falla, prueba otra vía de archivos admitida por la tarea. Si realmente no puedes transferir los píxeles, identifica la operación fallida y conserva cualquier resultado real ya producido.";
   const english=r.language==="en";
   const files=[...new Set([...sheetOrder,...Object.keys(r.dimensions)])].filter(file=>r.dimensions[file]);
   const depth=depthNotes(r);
@@ -309,12 +310,17 @@ function makeCommand(r,provider="chatgpt") {
     provider,module:r.module,style:r.style,language:r.language,noMagic:r.noMagic,
     reference:{...r.source,torsoView:r.poseMap.sourceTorsoView,landmarks:r.anatomy,reviewed:r.reviewed,
       restingPose:r.variation,equipment:r.grip,...(depth?{depth}:{})},
-    ...(provider==="gemini"?{imageWorkflow:instructions}:{}),
+    ...(provider==="gemini"?{
+      imageWorkflow:instructions,
+      assembly:english
+        ?"Treat sheet dimensions as final packing targets. Draw manageable strips or individual cells internally on transparent backgrounds at the selected camera angle. Use the file tools to register and place them in manifest order on exact RGBA grids, then encode WebP. Copy the same finished neutral pixels into matching anchor slots. Reuse only the specified fallbacks and repeated indices; preserve all distinct action and breathing poses. Keep every validated sheet in the task until the single final ZIP is assembled."
+        :"Las dimensiones de sheets son las medidas finales de montaje. Dibuja internamente tiras manejables o celdas individuales con fondo transparente y la cámara elegida. Con las herramientas de archivos registra las poses, colócalas en cuadrículas RGBA exactas en el orden del manifiesto y codifica en WebP. Copia los mismos píxeles neutros terminados en las anclas coincidentes. Reutiliza solo las poses de respaldo y los índices repetidos indicados; conserva las poses distintas de acción y respiración. Guarda las hojas verificadas en la tarea hasta montar el único ZIP final."
+    }:{}),
     production:r.style==="vtt"?overheadInstructions(r):packageInstructions(r,provider),
     sheets:Object.fromEntries(files.map(file=>[file,r.dimensions[file]])),
     conditionRows:r.conditionRows,
     manifest:r.manifest,
-    finalVerification:finalFrameCheck(r)
+    finalVerification:finalFrameCheck(r,provider!=="gemini")
   };
   return JSON.stringify(request);
 }
@@ -327,8 +333,7 @@ function packageInstructions(r,provider) {
   const cameraLock=r.style==="oblique" ? t("Camera lock applies to every occupied frame in every sheet: walk, crouched movement, all eight directions, front and rear idle, gestures, attacks, dodges, spells, conditions, hits, wounded, fall, ground, recovery and fallback poses. Keep the same elevated camera position and field of view; rotate the character around the vertical axis to change direction. Keep the map axes fixed. Do not rotate or tilt the camera when the body crouches, falls or turns. Show the rear of the body when facing north and ensure feet contact the same ground plane. Match framing and anatomical scale across every transition.", "La cámara fija se aplica a cada cuadro ocupado de todas las hojas: marcha, sigilo, ocho direcciones, reposos de frente y espalda, gestos, ataques, esquivas, magia, estados, daño, heridas, caída, suelo, recuperación y poses estáticas. Conserva la misma posición elevada y campo de visión; gira el personaje sobre su eje vertical para cambiar de dirección. Mantén fijos los ejes del mapa. No gires ni inclines la cámara al agacharse, caer o voltearse. Al norte muestra la espalda y mantén los pies sobre el mismo plano de suelo. Conserva el encuadre y la escala anatómica en todas las transiciones."):"";
   const points=r.anatomy.map(p=>p.label+" = "+(p.source==="unplaced"?t("locate on original","ubicar en el original"):p.hidden?t("hidden","oculta"):p.x+", "+p.y)).join(" | ");
   const providerInstructions=provider==="gemini"
-    ? t("For Gemini: use your available image-generation and file tools to create the artwork, convert the final sheets to transparent WebP, write the supplied manifest as JSON and attach a single downloadable ZIP. If your current session cannot access generated images as files or cannot create the requested archive, state that specific limitation and the completed files; do not claim a ZIP exists.",
-        "Para Gemini: usa las herramientas de generación de imágenes y archivos disponibles para crear el arte, convertir las hojas finales a WebP transparente, guardar el manifiesto suministrado como JSON y adjuntar un único ZIP descargable. Si la sesión no puede acceder a las imágenes generadas como archivos o crear el ZIP, indica esa limitación concreta y los archivos terminados; no afirmes que existe un ZIP.")
+    ? t("For Gemini Tasks: assemble the generated transparent artwork with the available file tools and attach the completed archive.","Para Gemini Tareas: monta el arte transparente generado con las herramientas de archivos disponibles y adjunta el paquete terminado.")
     : t("For ChatGPT: use the available image-generation and file tools to create the sheets, write the supplied manifest and attach the complete downloadable ZIP.",
         "Para ChatGPT: usa las herramientas disponibles de generación de imágenes y archivos para crear las hojas, guardar el manifiesto suministrado y adjuntar el ZIP completo.");
   return [providerInstructions,t("Generate the complete sprite package for ","Genera el paquete completo de sprites para ")+r.manifest.label+" (ID "+r.manifest.id+t(") in ",") en ")+"Mestari’s Sprite Studio "+r.module+".",
