@@ -1,6 +1,8 @@
 "use strict";
 let language = "en";
 const messages = {
+  shoulderPending:["Click the nearer shoulder or select its side in the list.","Pulsa el hombro más cercano o selecciona el lado en la lista."],
+  attachmentPending:["Place the selected attachment on the artwork or clear the mark.","Coloca el anclaje en la ilustración o pulsa Quitar marca."],
   guideDone:["All 20 landmarks confirmed on your character.","Confirmaste los 20 nodos de tu personaje."],
   guidePending:["Confirm the current landmark, or exit the guide to discard this edit.","Confirma el nodo actual o sal de la guía para descartar este ajuste."],
   missingSheets:["Missing {0} sheets: {1}","Faltan {0} hojas: {1}"],

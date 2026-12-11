@@ -12,6 +12,60 @@ const guideLandmarks = [
   ["ankleL",286,440],["ankleR",200,443],["footL",294,488],["footR",191,489]
 ];
 let guideStep = -1, draftPoint = null;
+let attachments={}, placingExtra=false,pickingShoulder=false;
+function closeShoulderPicker(){pickingShoulder=false;$("shoulderHint").textContent="";}
+$("pickShoulder").onclick=()=>{
+  placingExtra=false;updateAttachments();
+  const shoulders=["shoulderL","shoulderR"].map(key=>points[key]);
+  if(shoulders.some(p=>!p || p.hidden)){
+    $("shoulderHint").textContent=choose("Place both shoulder nodes first, or choose the side above.","Ubica ambos hombros o elige el lado en la lista.");
+    return;
+  }
+  if(guideStep>=0)leaveGuide();
+  pickingShoulder=true;
+  $("shoulderHint").textContent=choose("Click the nearer shoulder node.","Haz clic en el nodo del hombro más cercano.");
+  board.scrollIntoView({block:"center"});board.focus({preventScroll:true});draw();
+};
+$("nearShoulder").onchange=()=>{closeShoulderPicker();invalidate();draw();};
+function updateAttachments(){
+  const key=$("extraKey").value, mark=attachments[key];
+  $("clearExtra").disabled=!mark && !placingExtra;
+  $("nearFields").hidden=!["front-quarter","rear-quarter","side"].includes($("sourceView").value);
+  $("extraStatus").textContent=placingExtra
+    ? choose("Click the point on your illustration.","Haz clic en el punto de tu ilustración.")
+    : mark?.hidden ? choose("Recorded as hidden.","Registrado como oculto.")
+    : mark ? choose("Marked on the illustration.","Marcado en la ilustración.") : "";
+}
+function finishAttachment(position){
+  const key=$("extraKey").value, item=$("attachmentName").value.trim();
+  attachments[key]={...position,...(item?{item}:{})};
+  placingExtra=false;invalidate();updateAttachments();draw();
+}
+$("placeExtra").onclick=()=>{
+  if(!picture || multi)return;
+  if(guideStep>=0)leaveGuide();
+  closeShoulderPicker();placingExtra=true;invalidate();updateAttachments();
+  board.scrollIntoView({block:"center"});board.focus({preventScroll:true});
+};
+$("extraKey").onchange=()=>{
+  placingExtra=false;$("attachmentName").value=attachments[$("extraKey").value]?.item??"";
+  updateAttachments();draw();
+};
+$("attachmentName").oninput=()=>{
+  const mark=attachments[$("extraKey").value];if(!mark)return;
+  const item=$("attachmentName").value.trim();if(item)mark.item=item;else delete mark.item;
+  invalidate();
+};
+$("hideExtra").onclick=()=>finishAttachment({hidden:true});
+$("clearExtra").onclick=()=>{
+  delete attachments[$("extraKey").value];placingExtra=false;$("attachmentName").value="";
+  invalidate();updateAttachments();draw();
+};
+$("extraAnatomy").ontoggle=()=>{if(!$("extraAnatomy").open){placingExtra=false;updateAttachments();draw();}};
+function hiddenJoint(control){
+  const coveredBy=$(control).value;
+  return {hidden:true,source:"manual",...(coveredBy?{coveredBy}:{})};
+}
 function selectedPoint() {
   return (guideStep >= 0 && draftPoint) || points[$("joint").value];
 }
@@ -21,6 +75,8 @@ function renderGuide() {
   $("startGuide").hidden=active;
   $("nodeGuide").hidden=$("guideControls").hidden=!active;
   $("joint").disabled=$("retry").disabled=active;
+  $("pickShoulder").disabled=$("placeExtra").disabled=active;
+  $("guideCover").disabled=FRAME_REQUIRED.has($("joint").value);
   $("occlude").disabled=active || FRAME_REQUIRED.has($("joint").value);
   $("board").closest(".columns").classList.toggle("guiding",active);
   if(!active)return;
@@ -40,6 +96,7 @@ function selectGuideStep(index) {
   guideStep=index;
   draftPoint=null;
   $("joint").value=guideLandmarks[index][0];
+  $("guideCover").value=points[$("joint").value]?.coveredBy??"";
   updateParts();
 }
 function leaveGuide() {
@@ -48,14 +105,15 @@ function leaveGuide() {
 }
 $("startGuide").onclick=()=>{
   if(!picture || multi)return;
-  selectGuideStep(0);
+  closeShoulderPicker();placingExtra=false;selectGuideStep(0);
   $("editorPair").scrollIntoView({block:"nearest"});
   board.focus({preventScroll:true});
 };
 $("guideHidden").onclick=()=>{
   if(guideStep<0 || FRAME_REQUIRED.has($("joint").value))return;
-  draftPoint={hidden:true,source:"manual"};invalidate();updateParts();
+  draftPoint=hiddenJoint("guideCover");invalidate();updateParts();
 };
+$("guideCover").onchange=()=>{if(guideStep>=0 && selectedPoint()?.hidden){draftPoint=hiddenJoint("guideCover");invalidate();updateParts();}};
 $("confirmNode").onclick=()=>{
   if(guideStep<0 || $("confirmNode").disabled)return;
   if(draftPoint){points[$("joint").value]=draftPoint;invalidatePose();}
@@ -77,9 +135,9 @@ function showViewHint(){
   const labels={front:choose("Likely front","Probablemente de frente"),back:choose("Likely rear","Probablemente de espaldas"),inspect:choose("View uncertain","Vista incierta")};
   $("viewHint").textContent=$("sourceView").value==="inspect"?labels[hint]+choose(" · Check the illustration or select the torso view above."," · Comprueba la ilustración o elige la vista del torso arriba."):"";
 }
-$("sourceView").addEventListener("change",showViewHint);
+$("sourceView").addEventListener("change",()=>{closeShoulderPicker();$("nearShoulder").value="";showViewHint();updateAttachments();});
 function updateParts(){
-  showViewHint();
+  showViewHint();updateAttachments();
   const selected=$("joint").value;
   $("joint").replaceChildren();
   for(const [key] of ANATOMY){
@@ -90,6 +148,7 @@ function updateParts(){
   $("count").textContent=translated("count",Object.keys(points).length,ANATOMY.length);
   $("occlude").disabled=FRAME_REQUIRED.has($("joint").value);
   $("activeJoint").textContent=translated("selected",$("joint").selectedOptions[0].text);
+  $("cover").value=points[$("joint").value]?.coveredBy??"";
   renderGuide();
   draw();
 }
@@ -104,9 +163,27 @@ function draw(){
     const p=displayed[a],q=displayed[b];if(!p||!q||p.hidden||q.hidden)continue;
     ctx.beginPath();ctx.moveTo(p.x*board.width,p.y*board.height);ctx.lineTo(q.x*board.width,q.y*board.height);ctx.stroke();
   }
+  // Bridge hidden joints only between observed endpoints of the same limb.
+  ctx.setLineDash([4*scale,4*scale]);
+  for(const side of ["L","R"])for(const chain of [["shoulder","elbow","wrist","hand"],["hip","knee","ankle","foot"]]){
+    let start=null,gap=false;
+    for(const joint of chain){
+      const node=displayed[joint+side];
+      if(!node){start=null;gap=false;continue;}
+      if(node.hidden){gap=true;continue;}
+      if(start && gap){ctx.beginPath();ctx.moveTo(start.x*board.width,start.y*board.height);ctx.lineTo(node.x*board.width,node.y*board.height);ctx.stroke();}
+      start=node;gap=false;
+    }
+  }
+  ctx.setLineDash([]);
+  for(const [id,p] of Object.entries(attachments)){
+    if(p.hidden)continue;
+    const radius=(id===$("extraKey").value?5:3)*scale;
+    ctx.fillStyle="#ffbf49";ctx.fillRect(p.x*board.width-radius,p.y*board.height-radius,2*radius,2*radius);
+  }
   for(const [key,p] of Object.entries(displayed)){
     if(p.hidden)continue;
-    const active=key===$("joint").value;
+    const active=pickingShoulder?["shoulderL","shoulderR"].includes(key):key===$("joint").value;
     ctx.fillStyle=active?(guideStep>=0?"#ff36bb":"#ffca53"):"#f4ffe6";ctx.strokeStyle="#173f35";
     ctx.beginPath();ctx.arc(p.x*board.width,p.y*board.height,(active?6:3.7)*scale,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
@@ -121,6 +198,14 @@ function setPoint(x,y,advance){
   if(!picture || multi)return;
   const norm=v=>+Math.max(0,Math.min(1,v)).toFixed(4);
   const point={x:norm(x),y:norm(y),source:"manual"};
+  if(pickingShoulder){
+    const distance=k=>Math.hypot((points[k].x-x)*board.width,(points[k].y-y)*board.height);
+    const key=distance("shoulderL")<=distance("shoulderR")?"shoulderL":"shoulderR";
+    if(distance(key)>Math.max(12,board.width*.035))return;
+    $("nearShoulder").value=key==="shoulderL"?"left":"right";
+    closeShoulderPicker();invalidate();draw();return;
+  }
+  if(placingExtra){finishAttachment({x:point.x,y:point.y});return;}
   if(guideStep>=0){draftPoint=point;invalidate();updateParts();return;}
   points[$("joint").value]=point;invalidatePose();
   if(advance)nextMissing();else updateParts();
@@ -130,8 +215,8 @@ board.onkeydown=e=>{
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
   e.preventDefault();const p=selectedPoint();setPoint((p?.x??.5)+delta[0]/board.width*(e.shiftKey?8:1),(p?.y??.5)+delta[1]/board.height*(e.shiftKey?8:1),false);
 };
-$("joint").onchange=updateParts;
-$("occlude").onclick=()=>{const key=$("joint").value;if(multi||FRAME_REQUIRED.has(key))return;points[key]={hidden:true,source:"manual"};invalidatePose();nextMissing();};
+$("joint").onchange=()=>{closeShoulderPicker();placingExtra=false;updateParts();};
+$("occlude").onclick=()=>{const key=$("joint").value;if(multi||FRAME_REQUIRED.has(key))return;points[key]=hiddenJoint("cover");invalidatePose();nextMissing();};
 async function analyze(){
   if(!picture)return;
   const sequence=++detection,revision=generation,img=picture;
@@ -153,6 +238,8 @@ $("retry").onclick=analyze;
 async function loadImage(file){
   const filename=file.name;
   const revision=++generation;detection++;picture=null;points={};source=null;multi=false;leaveGuide();invalidatePose();
+  closeShoulderPicker();placingExtra=false;attachments={};$("extraKey").selectedIndex=0;$("attachmentName").value="";
+  $("nearShoulder").value="";$("extraAnatomy").open=false;
   $("review").hidden=true;board.hidden=true;$("activeJoint").hidden=true;$("placeholder").hidden=false;message("imageLoading");
   $("name").value="";$("pid").value="";$("grip").value="";$("sourceView").value="inspect";customId=false;
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)){message("fileType");return;}
@@ -173,9 +260,11 @@ async function loadImage(file){
 $("file").onchange=()=>{const f=$("file").files[0];if(f)opening=loadImage(f);};
 function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
-for(const id of ["noMagic","sourceView","grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
+for(const id of ["noMagic","sourceView","nearShoulder","grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
 function checkedRequest(){
   if(multi)throw problem("multiple");
+  if(pickingShoulder)throw problem("shoulderPending");
+  if(placingExtra)throw problem("attachmentPending");
   if(guideStep>=0 && draftPoint)throw problem("guidePending");
   if(!source)throw problem("oneFigure");
   const missing=ANATOMY.filter(([k])=>!points[k]);
@@ -184,7 +273,7 @@ function checkedRequest(){
     const p=points[key];if(p && (p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1))throw problem("cropped");
   }
   const reviewed=$("complete").checked && missing.length===0;
-  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,noMagic:$("noMagic").checked,source,points,reviewed,grip:$("grip").value.trim()});
+  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,nearShoulder:$("nearShoulder").value,attachments:structuredClone(attachments),noMagic:$("noMagic").checked,source,points,reviewed,grip:$("grip").value.trim()});
 }
 let selectedAI="chatgpt";
 function generate(focusResult=true){
