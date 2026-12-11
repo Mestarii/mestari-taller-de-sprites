@@ -1,5 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
+$("moduleVersion").textContent=MODULE_VERSION;
 const board=$("poseCanvas"),ctx=board.getContext("2d");
 let picture=null, source=null, points={}, generation=0, detection=0, multi=false, result=null, customId=false;
 // Pixel coordinates on the 512 × 512 front-view example; never exported.
