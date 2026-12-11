@@ -299,6 +299,14 @@ function overheadCommand(r,provider){
   ].join("\n\n");
 }
 function makeCommand(r,provider="chatgpt") {
+  const command=packageCommand(r,provider);
+  if(provider!=="gemini")return command;
+  const instructions=r.language==="en"
+    ? "In Gemini Images, use Nano Banana 3 if available. Use the original downloadable transparent PNGs as the source art for every WebP. Preserve their alpha channel throughout cropping, atlas assembly and export. A chat preview or screenshot can flatten the background. Reopen the WebPs inside the finished ZIP and composite them over saturated teal: through each actual opening between hair locks or in clothing the teal must show with alpha 0 in the opening itself. Preserve pale strands, fabric and soft edges. Repair affected masks before delivery."
+    : "En Gemini → Imágenes, usa Nano Banana 3 si está disponible. Usa los PNG transparentes originales disponibles para descarga como origen de cada WebP. Conserva su canal alfa al recortar, montar las hojas y exportar. Una vista previa del chat o una captura puede aplanar el fondo. Abre de nuevo los WebP del ZIP final y compónlos sobre turquesa intenso: el turquesa debe verse en cada hueco real entre mechones o en la ropa, con alfa 0 en el interior del hueco. Conserva las hebras claras, las telas y los bordes suaves. Corrige las máscaras afectadas antes de entregar.";
+  return instructions+"\n\n"+command;
+}
+function packageCommand(r,provider) {
   if(r.style==="vtt")return overheadCommand(r,provider);
   const t=(en,es)=>r.language==="en"?en:es;
   const foundryPlane=t("Foundry draws each token as a flat image on a two-dimensional, top-down map. Depict depth entirely in the character artwork: the contact point lies on the map plane, the head, torso, limbs and equipment are projected consistently toward the overhead viewer. Center the footprint in the token square, keep the projected center and scale stable across frames, and account for wings and equipment without clipping. Angles describe the illustration only; do not rotate, tilt, skew or alter the Foundry canvas, grid, or token document. Do not draw a map or grid into the WebP.",
