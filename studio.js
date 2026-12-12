@@ -347,7 +347,7 @@ function drawOblique(now){
   if(previousTick!==null && !paused && !document.hidden && active)
     obliqueTime+=Math.min(now-previousTick,50);
   previousTick=now;
-  const pauseMs=3200,travelMs=1200,duration=clip=>clip.durations.reduce((a,b)=>a+b,0);
+  const pauseMs=3200,travelMs=style==="vtt"?550:720,duration=clip=>clip.durations.reduce((a,b)=>a+b,0);
   const demoClips=style==="vtt"?overheadClips:obliqueClips;
   let first=demoClips[actions[0]],second=demoClips[actions[1]];
   let firstEnd=pauseMs+duration(first),secondEnd=firstEnd+duration(second);
@@ -365,8 +365,9 @@ function drawOblique(now){
   if(obliqueTime>=secondEnd){
     progress=Math.min(1,(obliqueTime-secondEnd)/travelMs);
     row=b[0]>a[0]?1:b[0]<a[0]?3:b[1]>a[1]?0:2;
-    const cycle=style==="vtt"?488:720;
-    frame=Math.floor((obliqueTime-secondEnd)%cycle/(cycle/4));
+    // The preview atlas contains four representative phases of the stride.
+    const stride=style==="vtt"?1.05:1.15;
+    frame=Math.floor(progress/stride*4)%4;
     image="assets/"+name+"-preview-directions.webp";
     state="walk";
   }else if(obliqueTime>=pauseMs){
