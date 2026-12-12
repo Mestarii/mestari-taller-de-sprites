@@ -317,7 +317,6 @@ $("downloadRequest").onclick=()=>{
   link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 
-const preview=$("motionPreview");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let paused=reduced.matches;
 const obliqueToken=$("obliqueToken");
@@ -405,25 +404,10 @@ function drawOblique(now){
 }
 requestAnimationFrame(drawOblique);
 function refreshPreview(){
-  const style=$("format").value, overhead=style==="vtt";
-  const board=style==="oblique"||overhead;
-  preview.hidden=board; $("obliquePreview").hidden=!board;
-  if(board){
-    $("obliquePreview").classList.toggle("paused",paused);
-    $("obliquePlayback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
-    return;
-  }
-  const file=overhead?"lory-overhead-walk.webp":"luma-"+style+"-walk.webp";
-  preview.dataset.style=style;
-  if($("walkStrip").getAttribute("src")!=="assets/"+file)$("walkStrip").src="assets/"+file;
-  $("angleLabel").hidden=overhead;$("previewAngle").hidden=overhead;
-  preview.querySelector(".frame-window").style.setProperty("--row",overhead?"0":$("previewAngle").value);
-  preview.classList.toggle("paused",paused);
-  $("playback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
+  $("obliquePreview").classList.toggle("paused",paused);
+  $("obliquePlayback").textContent=paused?choose("Play","Reproducir"):choose("Pause","Pausar");
 }
-$("playback").onclick=()=>{paused=!paused;refreshPreview();};
 $("obliquePlayback").onclick=()=>{paused=!paused;refreshPreview();};
-$("previewAngle").onchange=refreshPreview;
 $("format").addEventListener("change",()=>{invalidate();refreshPreview();});
 reduced.addEventListener("change",e=>{paused=e.matches;refreshPreview();});
 refreshPreview();
