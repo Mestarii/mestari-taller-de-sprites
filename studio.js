@@ -334,7 +334,8 @@ for(const name of ["vlad-preview-actions.webp","vlad-preview-directions.webp","v
 }
 const obliqueRoute=[[1,1],[2,1],[2,2],[1,2],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[1,1]];
 let obliqueStep=0, obliqueTime=0, previousTick=null, demoStyle="", actions=[1,2];
-const demoClips={1:{durations:[150,140,160,200],frames:[0,1,2,3]},2:{durations:[130,110,130,160,160],frames:[0,1,2,3,0]},3:{durations:[140,115,120,190],frames:[0,1,2,3]}};
+const overheadClips={1:{durations:[150,140,160,200],frames:[0,1,2,3]},2:{durations:[130,110,130,160,160],frames:[0,1,2,3,0]},3:{durations:[140,115,120,190],frames:[0,1,2,3]}};
+const obliqueClips={1:{...overheadClips[1],durations:beats.magic},2:{...overheadClips[2],durations:beats.dodge},3:{...overheadClips[3],durations:beats.melee}};
 function chooseActions(style){
   const options=style==="vtt"?[1,2]:[1,2,3];
   const first=Math.floor(Math.random()*options.length);
@@ -347,6 +348,7 @@ function drawOblique(now){
     obliqueTime+=Math.min(now-previousTick,50);
   previousTick=now;
   const pauseMs=3200,travelMs=1200,duration=clip=>clip.durations.reduce((a,b)=>a+b,0);
+  const demoClips=style==="vtt"?overheadClips:obliqueClips;
   let first=demoClips[actions[0]],second=demoClips[actions[1]];
   let firstEnd=pauseMs+duration(first),secondEnd=firstEnd+duration(second);
   if(obliqueTime>=secondEnd+travelMs){

@@ -1,4 +1,5 @@
-const MODULE_VERSION = "0.9.6";
+const beats={melee:[110,70,120,110],ranged:[130,75,95,110],magic:[140,120,190,150],dodge:[85,75,125,125,110]};
+const MODULE_VERSION = "0.9.7";
 const PACK_ID=/^[a-z0-9_]{1,80}$/;
 const FORMATS_ES={
   oblique:"Token HD de proyección oblicua para VTT. El suelo se ve desde arriba con la cuadrícula alineada a 90°, sin girar el mapa. Proyecta la miniatura con una vista elevada de aproximadamente 40 grados sobre el plano del suelo en las ocho direcciones: coronilla y parte superior de los hombros claramente visibles, torso y piernas acortados por perspectiva, rostro parcialmente legible, sin vista cenital pura ni perfil a la altura de los ojos. Conserva el acabado pictórico, identidad, materiales y luz de la referencia. Dibuja un contorno fino y continuo con el color local del borde ligeramente oscurecido, variable según material; evita una línea negra uniforme, halos o bordes gruesos. Centra horizontalmente la pelvis y los apoyos de las piernas en la casilla. Amplía de forma uniforme la figura para aprovechar la celda, sin recortar alas, equipo ni efectos; conserva margen transparente. Mantén la misma escala, posición de apoyos y ancla entre hojas y estados.",
@@ -82,7 +83,7 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
   motion.special.layouts.rage={columns:4,cell:256};
   dimensions["rage.webp"]=[1024,768];
   for(const [key,clip] of Object.entries(motion.combat.clips)){
-    if(format==="oblique") clip.frameDurationsMs=clip.frames.map(()=>clip.frameMs);
+    if(format==="oblique") clip.frameDurationsMs=[...(beats[clip.sheet.startsWith("magic")?"magic":clip.sheet] ?? clip.frames.map(()=>clip.frameMs))];
     else if(format==="vtt" && key!=="focus")
       clip.frameDurationsMs=key.startsWith("dodge")?[130,110,130,160,160]:
         clip.sheet.startsWith("magic")?[150,140,160,200]:[140,115,120,190];
@@ -150,9 +151,6 @@ function makeRequest({id,name,format,variation,source,points,grip,reviewed,sourc
       instructions:choose("Source torso view: "+sourceView+(automatic && hint!=="inspect"?" (tentative landmark estimate; verify on the illustration)":"")+". Inspect the chest or shoulder blades independently of gaze. For N, NE and NW draw the pelvis and rib cage facing away, with the nape, shoulder blades and rear of the clothing visible. Project shoulders and hips before drawing limbs. For straight north with an untwisted torso the anatomical right shoulder is on screen right; for south it is on screen left. On diagonals foreshorten the far arm. Only expose the part of a hand visible from the camera. For a glance over the shoulder, rotate the neck moderately and let the shoulders and upper torso follow gently, while the hips and planted feet remain facing away. Check each rear pose against its neighbors and redraw any reversed torso or disconnected hand. Read each chain using the matching keys in anatomy. Project the joints for each new facing; original coordinates describe the source view. In every frame trace visible hands through wrists and elbows to shoulders, and feet through ankles and knees to hips. Preserve the source limb count, hidden joints, grip and foot contacts. Draw one continuous outline per visible limb. When a hand crosses the torso, remove its previous outline from the intermediate poses. Check neighboring frames, the loop seam and the transition into and out of wounded rest at one grid square, facing south and north. Redraw duplicate hands or limbs before delivery.",
         "Vista del torso original: "+({front:"frontal","front-quarter":"tres cuartos frontal","rear-quarter":"tres cuartos trasero",back:"trasera",side:"perfil",inspect:"determinar en la imagen"}[sourceView])+(automatic && hint!=="inspect"?" (estimación por nodos; confirmar en la ilustración)":"")+". Examina el pecho o los omóplatos independientemente de la mirada. Para N, NE y NO dibuja pelvis y caja torácica alejándose, con nuca, omóplatos y reverso de la ropa visibles. Proyecta hombros y caderas antes de los brazos. Al norte puro y sin torsión, el hombro derecho anatómico queda a la derecha de pantalla; al sur, a la izquierda. Acorta en perspectiva el brazo lejano en diagonales y muestra solo la parte visible de cada mano. Al mirar por encima del hombro, gira moderadamente el cuello y acompaña con una torsión suave de hombros y parte alta del torso, manteniendo la cadera y los pies apoyados hacia atrás. Compara cada pose trasera con sus vecinas y redibuja torsos invertidos o manos desconectadas. Lee cada cadena con las claves de anatomy. Proyecta las articulaciones al girar; las coordenadas originales describen la vista de referencia. En cada cuadro sigue cada mano visible por muñeca y codo hasta el hombro, y cada pie por tobillo y rodilla hasta la cadera. Conserva el número de extremidades, las oclusiones, el agarre y los apoyos. Dibuja un contorno continuo por extremidad visible. Cuando una mano cruce el torso, elimina su contorno anterior de los cuadros intermedios. Revisa cuadros vecinos, cierre del ciclo y entrada y salida del reposo herido a una casilla, de frente y de espaldas. Redibuja las manos o extremidades duplicadas antes de entregar.")
     },
-    transparency:choose(
-      "Create every master, batch, effect and intermediate sheet as straight RGBA with a genuinely transparent background. Use pure white (#FFFFFF) only as a separate preview layer. Export the foreground with the preview layer hidden. Preserve partial alpha in soft magic, smoke and outer antialiasing. Never flatten glows against white, erase all white pixels or use a white color key. Keep white fabric, eyes, armor highlights and translucent effects intact. Empty margins, interior gaps and unused cells must decode to alpha 0. Composite the final files over white and charcoal to check for halos.",
-      "Crea cada maestra, lote, efecto y hoja intermedia en RGBA con fondo realmente transparente. Usa blanco puro (#FFFFFF) únicamente como capa separada de vista previa. Exporta el primer plano con la capa de vista previa oculta. Conserva el alfa parcial de magia suave, humo y bordes suavizados. Evita aplanar efectos contra blanco, borrar todos los píxeles blancos o usar el blanco como clave de color. Conserva telas blancas, ojos, brillos de armadura y efectos translúcidos. Márgenes, huecos interiores y celdas vacías deben decodificar con alfa 0. Comprueba los bordes de los archivos finales sobre blanco y gris oscuro."),
     style:format,noMagic,reviewed,presentation:formats[format],variation,grip,anatomy,brief,dimensions,conditionRows:LUMA.statusRows,manifest};
 }
 function characterArtRules(r){
@@ -189,7 +187,8 @@ function finalFrameCheck(r,includeScript=true){
   if(!includeScript)return checks.join(" ");
   return checks.join(" ") + "\n" + t("Run the following Python/Pillow check against the final ZIP (pass its path as argv[1]), or perform equivalent checks with available file tools. Inspect flagged cells before deciding whether to redraw them. Do not include the checker in the package.", "Ejecuta esta comprobación con Python/Pillow sobre el ZIP final (pasa la ruta en argv[1]), o realiza comprobaciones equivalentes con las herramientas disponibles. Revisa visualmente las celdas señaladas antes de decidir si requieren retoque. Excluye el verificador del paquete.") + "\n" + String.raw`import io, json, sys, zipfile
 from pathlib import PurePosixPath
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageStat
+from statistics import median
 
 def audit(path):
     issues = []
@@ -244,17 +243,41 @@ def audit(path):
                 first = frame(art,0,cols,size).convert("RGBa")
                 if first.tobytes()!=anchors[direction].convert("RGBa").tobytes():
                     issues.append(f"{file}[0] differs from {sheets[direction]}[{motion['idle']}]")
+                seams = {j*neutral["levels"] for j in (1,2,3)}
                 required.update(range(4*neutral["levels"]))
                 for clip in neutral.get("extraGestures",[]):
                     if direction in clip["directions"] and ("outfitTypes" not in clip or neutral.get("outfitType") in clip["outfitTypes"]):
                         required.update(range(clip["start"],clip["start"]+clip["count"]))
+                        seams.update((clip["start"],clip["start"]+clip["count"]-1))
+                for i in seams:
+                    if frame(art,i,cols,size).convert("RGBa").tobytes()!=first.tobytes():
+                        issues.append(f"{file}[{i}] gesture anchor mismatch")
+                # Review abrupt changes inside one motion, never across unrelated rows.
+                runs = [(j*neutral["levels"],neutral["levels"]) for j in range(4)]
+                runs += [(c["start"],c["count"]) for c in neutral.get("extraGestures",[]) if c["start"] in seams]
+                for start,length in runs:
+                    if length<4 or start+length>count: continue
+                    features=[]
+                    for k in range(start,start+length):
+                        pose=frame(art,k,cols,size)
+                        mask=pose.getchannel("A").point(lambda a:255 if a>=64 else 0)
+                        bounds=mask.getbbox()
+                        if not bounds: break
+                        colors=ImageStat.Stat(pose.convert("RGB"),mask).mean
+                        features.append([100*mass(pose),*bounds,*colors])
+                    if len(features)!=length: continue
+                    changes=[[abs(a-b) for a,b in zip(prev,nxt)] for prev,nxt in zip(features,features[1:])]
+                    limits=[max(t,5*median(values)) for t,values in zip([1,4,4,4,4,10,10,10],zip(*changes))]
+                    for k,row in enumerate(changes):
+                        if any(v>t for v,t in zip(row,limits)):
+                            issues.append(f"{file}[{start+k} to {start+k+1}] review silhouette, support or color change")
             if required and max(required)>=count: issues.append(f"{file}: missing referenced cells")
             for i in range(count):
                 f = frame(art,i,cols,size)
                 alpha = f.getchannel("A")
                 box = alpha.getbbox()
-                if box and (0 in box[:2] or size in box[2:]):
-                    issues.append(f"{file}[{i}] artwork or matte touches cell edge")
+                if box and (min(box[:2]) < 2 or max(box[2:]) > size-2):
+                    issues.append(f"{file}[{i}] requires 2 px transparent safety margin")
                 if box and (key.startswith("magic") or key in ("rage","shock","neutral-focus")):
                     solid = alpha.point(lambda a: 255 if a >= 245 else 0)
                     outside = alpha.point(lambda a: 255 if a <= 12 else 0).filter(ImageFilter.MaxFilter(5))
@@ -267,7 +290,11 @@ def audit(path):
                 if not f.getchannel("A").getbbox(): issues.append(f"{file}[{i}] empty")
                 elif mass(f)<base*.12: issues.append(f"{file}[{i}] inspect body coverage")
         for file in {c["file"] for c in pack["clips"].values()} - set(sheets.values()):
-            if mass(read(file))<max(.00001,base*.12): issues.append(f"{file}[0] inspect body coverage")
+            single=read(file)
+            box=single.getchannel("A").getbbox()
+            if box and (min(box[:2])<2 or box[2]>single.width-2 or box[3]>single.height-2):
+                issues.append(f"{file}[0] requires 2 px transparent safety margin")
+            if mass(single)<max(.00001,base*.12): issues.append(f"{file}[0] inspect body coverage")
     return issues
 if __name__ == "__main__":
     for issue in audit(sys.argv[1]): print(issue)`;
@@ -303,8 +330,8 @@ function makeCommand(r,provider="chatgpt") {
   const gemini=provider==="gemini";
   const t=(en,es)=>english?en:es;
   const instructions=t(
-    "Execute in this Gemini Task using the available image-generation and file tools. In EVERY image-generation request explicitly specify: completely transparent background (true alpha transparency, no white or solid background, no checkerboard). Request native RGBA PNG. Never use color-keying or flood-fill background removal. Start with the first movement sheet. Before drawing further sheets, open the original returned file in Python/Pillow, before any conversion: require im.format == 'PNG', im.mode == 'RGBA', and actual alpha 0 in empty margins and visible hair/clothing openings. An opaque RGBA file also fails. Regenerate failed artwork with native transparency. Keep all handoffs and retries internal.",
-    "Ejecuta esta Tarea de Gemini con las herramientas de imagen y archivos. En CADA petición de imagen especifica: fondo completamente transparente (alfa real, sin fondo blanco, sólido ni damero). Solicita PNG RGBA nativo. Evita la clave de color y el relleno por inundación. Empieza con la primera hoja de movimiento. Antes de dibujar las demás, abre el archivo original en Python/Pillow, antes de convertirlo: exige im.format == 'PNG', im.mode == 'RGBA' y alfa 0 real en los márgenes vacíos y huecos visibles del pelo o la ropa. Un RGBA completamente opaco también falla. Regenera el arte incorrecto con transparencia nativa. Mantén internos los pasos y reintentos.");
+    "Execute in "+(gemini?"this Gemini Task":"ChatGPT")+" using the available image-generation and file tools. In EVERY image-generation request explicitly specify: completely transparent background (true alpha transparency, no white or solid background, no checkerboard). Request native RGBA PNG. Never use color-keying or flood-fill background removal. Start with the first movement sheet. Before drawing further sheets, open the original returned file in Python/Pillow, before any conversion: require im.format == 'PNG', im.mode == 'RGBA', and actual alpha 0 in empty margins and visible hair/clothing openings. An opaque RGBA file also fails. Regenerate failed artwork with native transparency. Keep all handoffs and retries internal.",
+    "Ejecuta en "+(gemini?"esta Tarea de Gemini":"ChatGPT")+" con las herramientas de imagen y archivos. En CADA petición de imagen especifica: fondo completamente transparente (alfa real, sin fondo blanco, sólido ni damero). Solicita PNG RGBA nativo. Evita la clave de color y el relleno por inundación. Empieza con la primera hoja de movimiento. Antes de dibujar las demás, abre el archivo original en Python/Pillow, antes de convertirlo: exige im.format == 'PNG', im.mode == 'RGBA' y alfa 0 real en los márgenes vacíos y huecos visibles del pelo o la ropa. Un RGBA completamente opaco también falla. Regenera el arte incorrecto con transparencia nativa. Mantén internos los pasos y reintentos.");
   const alphaRule=t(
     "Create every master, batch, effect and intermediate sheet directly as native straight RGBA PNG with a genuinely transparent background (alpha 0). Never generate on a white, gray, colored or checkerboard backdrop or remove backgrounds by color-keying or flood-fill. Preserve partial alpha in soft magic, smoke, pale strands and antialiasing; preserve white fabric, sclera and highlights. Empty margins, enclosed openings between hair locks or clothing folds, and unused cells must decode to exact alpha 0. Inspect decoded final WebPs on saturated teal (#00D8C8) and dark charcoal (#1E1E22).",
     "Genera cada maestra, lote, efecto y hoja intermedia directamente en PNG RGBA nativo con alfa recto y fondo transparente (alfa 0). Nunca dibujes sobre blanco, gris, color sólido o damero ni elimines el fondo con clave de color o relleno por inundación. Conserva el alfa parcial en magia suave, humo, hebras claras y suavizado; respeta prendas blancas, esclerótica y reflejos. Márgenes vacíos, huecos entre mechones o pliegues y casillas sin usar deben decodificar a alfa 0 exacto. Inspecciona los WebP finales decodificados sobre turquesa (#00D8C8) y carbón (#1E1E22).");
@@ -317,7 +344,7 @@ function makeCommand(r,provider="chatgpt") {
   const verifySources=t(
     "Check every generated source PNG in native RGBA before conversion; reject opaque JPEG fallbacks. On decoded occupied cells check all four 2 px alpha border strips are entirely zero. Inspect the available effect sheets (combat-magic1, combat-magic2, rage, shock, spell) for a pale opaque rim, retaining intentional white material.",
     "Comprueba que cada PNG de origen decodifique en RGBA nativo antes de convertir; rechaza sustitutos JPEG opacos. En cada celda ocupada decodificada comprueba que las cuatro franjas de 2 px tengan alfa 0 en todos sus píxeles. Examina las hojas de efecto presentes (combat-magic1, combat-magic2, rage, shock, spell) para detectar halos claros opacos sin borrar materiales blancos auténticos.");
-  const equipment=gemini && !r.grip?.trim()?t("Match only the items visibly held or worn in the reference image; do not invent weapons or accessories.","Conserva solo los objetos visibles en las manos o sobre el personaje de referencia; no inventes armas ni accesorios."):r.grip;
+  const equipment=!r.grip?.trim()?t("Match only the items visibly held or worn in the reference image; do not invent weapons or accessories.","Conserva solo los objetos visibles en las manos o sobre el personaje de referencia; no inventes armas ni accesorios."):r.grip;
   const files=[...new Set([...sheetOrder,...Object.keys(r.dimensions)])].filter(file=>r.dimensions[file]);
   const depth=depthNotes(r);
   const request={
@@ -329,12 +356,22 @@ function makeCommand(r,provider="chatgpt") {
     provider,module:r.module,style:r.style,language:r.language,noMagic:r.noMagic,
     reference:{...r.source,torsoView:r.poseMap.sourceTorsoView,landmarks:r.anatomy,reviewed:r.reviewed,
       restingPose:r.variation,equipment,...(depth?{depth}:{})},
-    ...(gemini?{imageWorkflow:instructions,assembly}:{}),
-    production:r.style==="vtt"?overheadInstructions(r,gemini?alphaRule:null):packageInstructions(r,provider,gemini?alphaRule:r.transparency),
+    imageWorkflow:instructions,assembly,
+    production:r.style==="vtt"?overheadInstructions(r,alphaRule):packageInstructions(r,provider,alphaRule),
+    motionContinuity:[
+      t("Keep camera pitch and scale fixed. Rotate the whole stance on the board. SE and SW point clearly 45 degrees down-right and down-left from south. NE and NW are rear diagonals. Align pelvis, shoulder axis and foot direction with each heading, allowing natural counter-rotation.",
+        "Fija inclinación y escala de cámara. Gira la postura en el plano del mapa. SE y SO se distinguen del sur por 45 grados hacia abajo a derecha e izquierda. NE y NO son diagonales traseras. Orienta pelvis, línea de hombros y pies según el rumbo, con contragiro natural."),
+      t("Synchronize all eight headings. In walk 0–7 and stealth 8–15 use local phases 0 left foot contact, 2 right passes, 4 right contact, 6 left passes. Preserve anatomical sides and stride phase through turns. Keep the stance foot planted relative to the ground. Check the loop seam.",
+        "Sincroniza los ocho rumbos. En marcha 0–7 y sigilo 8–15 usa las fases locales 0 contacto izquierdo, 2 pasa el derecho, 4 contacto derecho, 6 pasa el izquierdo. Conserva lados anatómicos y fase al girar. Fija el apoyo al suelo y comprueba el enlace del ciclo."),
+      t("Space breathing levels evenly in amplitude. Playback eases in and out over about 1350 ms inhale, 1700 ms exhale and 150 ms rest. Compare neighboring poses within each clip for sudden area, brightness, palette or foot shifts. Review outliers against the reference and retain intentional movement and effects.",
+        "Espacia los niveles de respiración uniformemente en amplitud. El reproductor suaviza unos 1350 ms de inspiración, 1700 de espiración y 150 de pausa. Compara poses vecinas por secuencia para detectar saltos de área, luz, paleta o apoyos. Revisa anomalías con el original respetando movimientos y efectos deliberados."),
+      ...(r.style==="oblique"?[t("Copy neutral cell 0 exactly to 32, 64 and 96 in each live idle. For each applicable extraGestures clip copy 0 to its first and last cells. Draw small adjacent transitions and keep the middle poses distinct.",
+        "Copia exactamente el reposo 0 en 32, 64 y 96 de cada hoja de reposo vivo. En cada secuencia aplicable de extraGestures copia 0 en la primera y última celda. Dibuja transiciones pequeñas junto al ancla y poses intermedias distintas.")]:[])
+    ],
     sheets:Object.fromEntries(files.map(file=>[file,r.dimensions[file]])),
     conditionRows:r.conditionRows,
     manifest:r.manifest,
-    finalVerification:(gemini?verifySources+" ":"")+finalFrameCheck(r,!gemini)
+    finalVerification:verifySources+" "+finalFrameCheck(r,!gemini)
   };
   return JSON.stringify(request);
 }
