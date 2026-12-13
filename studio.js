@@ -327,7 +327,7 @@ function showPlan(){
   $("optimizationOption").hidden=npc||!oblique;
   $("npcSettings").hidden=!npc;
   $("symmetryOption").hidden=npc;
-  $("costHelp").textContent=!npc&&oblique?choose("Shorter idle sheets with a separate blink. Requires module 0.9.11 or later.","Hojas de reposo reducidas con pestañeo separado. Requiere el módulo 0.9.11 o posterior."):"";
+  $("costHelp").textContent=!npc&&oblique?choose("Shorter idle sheets with a separate blink. Requires module 0.9.14 or later.","Hojas de reposo reducidas con pestañeo separado. Requiere el módulo 0.9.14 o posterior."):"";
   $("obliqueOptions").hidden=!oblique;
   const count=sheetCount(profile);
   const summary=workload(profile);

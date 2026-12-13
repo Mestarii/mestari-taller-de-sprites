@@ -1,5 +1,5 @@
 const beats={melee:[110,70,120,110],ranged:[130,75,95,110],magic:[140,120,190,150],dodge:[85,75,125,125,110]};
-const MODULE_VERSION = "0.9.11";
+const MODULE_VERSION = "0.9.14";
 const PACK_ID=/^[a-z0-9_]{1,80}$/;
 const BRIEF_ES=[
   "Estados: cada fila ordinaria usa tres claves (entrada/recuperación, pose sostenida, microvariación). Mantén la postura mientras esté marcada; recuperación desde el último apoyo. Petrificación progresiva en tres claves hasta piedra; parálisis con seis fases de vibración y electricidad fina tras una entrada. Agarre, restricción y miedo legibles a escala de tablero. Conserva las filas de condiciones. Dibuja health.webp en 6 × 6 celdas de 256 px, numeradas desde cero en orden de lectura. 0–2 son impactos distintos (hombro, abdomen y cabeza); 3 es la postura herida en reposo. 4–7 son sujetarse el brazo, limpiarse la cara, protegerse las costillas y apoyarse en el muslo. 8–11 van de las rodillas que ceden hasta caer boca arriba, ojos cerrados y rasguños leves en la cara. 12–13 muestran una inhalación y un temblor en esa misma postura. 14–15 se incorpora sobre un codo y luego sobre una rodilla. 16–18 son intermedios de impacto; 19, una inhalación herida; 20–23 preparan los gestos 4–7. En 24, 33 y 34 dibuja tres niveles intermedios de respiración entre 3 y 19; alinea cara, manos, botas y bastón con la misma pose de reposo. En 25–32 coloca la secuencia 8–15 espejada. Deja vacías las demás celdas. Conserva apoyos y ancla. Adapta las poses a la anatomía y al equipo de la imagen subida. Con vida por debajo del 50 %, el token quieto respira con dolor y varía el gesto cada 4–12 s. A cero PG o con dead activo permanece boca arriba con temblor y respiraciones lentas. La recuperación parte del suelo y termina en el reposo correspondiente a los PG actuales.",
@@ -39,15 +39,16 @@ function baseRequest({bodyType="humanoid",id,name,format,variation,source,points
   delete manifest.motion.health.wounds.orientations.n;
   manifest.motion.health.wounds.frontOnly=true;
   const motion=manifest.motion;
-  motion.gait={strideCells:format==="vtt"?1.05:1.15,stealthCells:0.85};
+  motion.gait={strideCells:format==="vtt"?1.05:1.15,stealthCells:(format==="vtt"?1.05:1.15)*825/720};
+  motion.special.crouchCycleMs=825;
   motion.rageMode="pingpong";
   Object.assign(motion.neutralIdle,{
     profile:"gentle-v2",levels:32,breathMaxLevel:31,outfitType:"inspect-reference",
     extraGestures:[
-      {id:"warmup",directions:["s","n"],start:128,count:16,frameMs:105},
-      {id:"check-outfit",directions:["s"],start:144,count:16,frameMs:120,outfitTypes:["skirt-tabard","armor","clothing"]},
-      {id:"scratch",directions:["s"],start:160,count:16,frameMs:105},
-      {id:"impatient",directions:["s"],start:176,count:16,frameMs:120}
+      {id:"warmup",directions:["s","n"],start:128,count:16,frameMs:130},
+      {id:"check-outfit",directions:["s"],start:144,count:16,frameMs:145,outfitTypes:["skirt-tabard","armor","clothing"]},
+      {id:"scratch",directions:["s"],start:160,count:16,frameMs:130},
+      {id:"impatient",directions:["s"],start:176,count:16,frameMs:145}
     ]
   });
   for(const dir of ["s","n"]){
@@ -132,6 +133,14 @@ function makeCommand(r,provider="chatgpt") {
     +" "+t(
       "For stationary breathing lock "+(oblique?"the planted soles or paws and stable lower-body core":"the projected pelvic pivot and stable torso core")+" to the matching neutral by masked correlation and translation only. Exclude wings, tails, loose hems, hair, props, smoke and effects. Never center on the outer bounding box. Build stationary levels as local edits of the exact matching neutral. Preserve unchanged pixels of curls, seams, wing veins and planted contacts. Redraw only moving regions and newly revealed areas. Never repaint the whole character independently per level. Move only breathing anatomy and intentional secondary details. In steps or weight shifts track only the actual support through its contact phase.",
       "En respiración fija "+(oblique?"las suelas o patas apoyadas y el núcleo estable de la parte inferior":"el pivote pélvico proyectado y el núcleo estable del torso")+" al neutro correspondiente mediante correlación con máscara y solo traslación. Excluye alas, cola, bajos sueltos, pelo, objetos, humo y efectos. Nunca centres por el rectángulo exterior. Crea los niveles de reposo con cambios locales sobre el neutro exacto correspondiente. Preserva los píxeles inmóviles de rizos, costuras, nervaduras de alas y apoyos. Redibuja solo zonas móviles y recién expuestas. Nunca repintes todo el personaje por separado en cada nivel. Mueve solo lo que respira y los detalles secundarios intencionales. En pasos y cambios de peso sigue solo el apoyo real durante el contacto.");
+  const master=oblique&&!animal?t(
+    "If Keep the reference pose is selected and the original is a complete frontal PNG already matching this camera, reuse the original scaled and registered as "+referenceCell.split(" / ")[0]+" without repainting. Otherwise reconstruct the required camera view while matching the original face, proportions, palette, pose and garment lengths. Use the original plus the matching neutral for all batches.",
+    "Si se elige conservar la postura y el PNG frontal de cuerpo entero ya coincide con la cámara, reutiliza el original escalado y registrado como "+referenceCell.split(" / ")[0]+" sin repintarlo. Si no coincide, reconstruye la vista respetando rostro, proporciones, paleta, postura y largo de prendas. Usa original y neutro correspondiente en cada lote."):"";
+  const calibration=oblique?t(
+    "Measure height_master and footY_master on the registered 256 px neutral for each heading. For every comparable upright planted pose in all requested sheets including damage and magic, check footY within 1 px of round(footY_master × cellSize / 256) and body height within 3% of height_master × cellSize / 256. Ignore VFX. For crouches, steps, falling and stretched poses check skeletal scale and real contact points, never force upright height or snap a lifted foot to the baseline.",
+    "Mide height_master y footY_master en el neutro registrado de 256 px por rumbo. En toda pose erguida comparable con apoyo, de todas las hojas pedidas incluidos daño y magia, verifica footY a ±1 px de redondear(footY_master × ladoCelda / 256) y altura corporal a ±3 % de height_master × ladoCelda / 256. Excluye efectos. En sigilo, pasos, caídas y estiramientos comprueba escala ósea y apoyos reales, sin imponer la altura erguida ni bajar un pie levantado."):t(
+    "For overhead views measure the neutral projected pelvis pivot and torso scale per heading. Verify the stationary pivot within 1 px and equivalent torso lengths within 3% after proportional cell scaling.",
+    "En cenital mide pivote pélvico y escala del torso proyectados por rumbo. Comprueba el pivote inmóvil a ±1 px y longitudes equivalentes del torso a ±3 % tras escalar proporcionalmente.");
   const assembly=t(
     "Treat sheet dimensions as final packing targets. Pass the uploaded character reference to EVERY generation batch, plus the finished directional neutral when useful. Lock identity, costume, lighting, scale and selected camera. Draw manageable native transparent RGBA strips or grids. When resizing use Pillow convert('RGBa'), resize with LANCZOS, then convert('RGBA'). Register all cells on a common canvas with fixed scale, never trim or fit each cell independently. Keep a 2 px alpha-0 safety margin on all four edges of every cell. Paste RGBA bytes with sheet.paste(cell, (x, y)) without a mask. Derive each specified 512 px fallback from its approved source cell using the same resampler. Encode WebP with lossless=True, exact=True, method=6, quality=100. Keep all validated sheets for the single final ZIP.",
     "Las dimensiones son las medidas finales de montaje. Adjunta la ilustración original a CADA lote y, cuando ayude, el reposo direccional terminado. Fija identidad, ropa, luz, escala y cámara. Dibuja tiras o cuadrículas manejables en RGBA transparente nativo. Al escalar con Pillow usa convert('RGBa'), resize con LANCZOS y después convert('RGBA'). Registra todas las celdas en un lienzo común a escala fija, sin recortar ni ajustar cada pose por separado. Conserva un margen de seguridad de 2 px con alfa 0 en los cuatro bordes de cada celda. Copia los bytes RGBA con sheet.paste(cell, (x, y)) sin máscara. Deriva cada respaldo de 512 px de la celda aprobada con el mismo remuestreo. Codifica WebP con lossless=True, exact=True, method=6, quality=100 y conserva las hojas validadas hasta montar el ZIP único.")
@@ -151,7 +160,7 @@ function makeCommand(r,provider="chatgpt") {
     provider,module:r.module,style:r.style,language:r.language,actorType:r.plan.actorType,package:tier,...(npc?{}:{noMagic:r.noMagic}),
     reference:{...r.source,bodyType:r.bodyType,...(animal?{hasTail:r.hasTail}:{}),torsoView:r.poseMap.sourceTorsoView,landmarks:r.anatomy,reviewed:r.reviewed,
       restingPose:r.variation,equipment,...(depth?{depth}:{})},
-    imageWorkflow:instructions,assembly:assembly+" "+registration,
+    imageWorkflow:instructions,assembly:[assembly,master,registration,calibration].filter(Boolean).join(" "),
     production:[
       alphaRule,
       animal?animalMotion(r,t):t("Use only the uploaded character. Interpret normalized landmarks from top left, with anatomical L/R. Trace each hand to its wrist, elbow and shoulder, and each foot to the hip. Respect occluded joints and grips. Preserve proportions, face, hair, materials, costume layers, wings, original lighting and colors. No extra limbs, props, weapons, glow or scenery. Use a fine outline darkened locally from each material. Draw real intermediate poses, never morph, scale or blend the body.",
@@ -253,7 +262,13 @@ function makeRequest(input){
         else add("glance",levels,Math.min(1800,levels*145),true);
         add("shift",Math.ceil(levels*.75),Math.min(1550,levels*115),true);
         add("settle",Math.ceil(levels*.625),Math.min(1350,levels*100),true);
-        for(const g of options)if(g.directions.includes(dir))add(g.id,g.id==="impatient"?12:16,g.id==="impatient"?1260:16*g.frameMs);
+        for(const g of options)if(g.directions.includes(dir)){
+          if(g.id==="warmup")add(g.id,9,2080,true);
+          else {
+            const count=g.id==="impatient"?12:16;
+            add(g.id,count,count*g.frameMs);
+          }
+        }
         const columns=8,rows=Math.ceil(total/columns);
         layouts["live-"+dir]={columns,cell:256,rows};
         dimensions["idle-live-"+dir+".webp"]=[columns*256,rows*256];
@@ -280,6 +295,8 @@ function playerInstructions(r,t){
   const light=tier==="light";
   const lines=[
     r.poseMap.instructions,
+    t("Check 7→0 and 15→8 as consecutive phases of two-step loops. Match hip and head height at the seam within 1 px without duplicating the first pose. Keep crouch depth, forward momentum and alternating grounded contacts across row boundaries. Use the slower stealth cadence.",
+      "Revisa 7→0 y 15→8 como fases contiguas de ciclos de dos pasos. Iguala altura de cadera y cabeza en la unión a ±1 px sin duplicar la pose inicial. Conserva la profundidad del sigilo, el impulso y los apoyos alternos al cambiar de fila. Usa la cadencia más pausada del sigilo."),
     t("Match gait stride lengths in grid cells to motion.gait. Contact, loading, passing and knee lead alternate across eight frames. Keep a steady in-place pivot and natural counter-rotation. Use pose-to-pose changes, not stiff right-angle limbs. Check loop seams, flicker and jumps at one square.",
       "Usa motion.gait para la zancada en casillas. Alterna contacto, carga, paso y avance de rodilla en ocho cuadros. Pivote estable y contragiro natural. Evita articulaciones rígidas en ángulo recto. Revisa enlaces, destellos y saltos a una casilla."),
     t("Eight 7-column sheets of 256 px cells. Lock the camera on every turn. Pure E/W move horizontally. SE/SW turn pelvis, shoulders and feet 45 degrees from S. N/NE/NW show the back, nape, rear clothing and wing roots. Reproject anatomical sides and hidden joints. Match phases across headings: walk 0–7, crouch 8–15. Local phases 0 and 4 are left and right contact, 2 and 6 the opposite foot passing. Transfer weight with soft knees, small counter-swings and grounded soles. Use motion.gait distances per cycle. Keep directional idle 16 and crouched idle 20.",
@@ -301,8 +318,8 @@ function playerInstructions(r,t){
       [t("Also supply spell.webp as a generic cast. Use gather, cast, peak, dissipate for every school.","Entrega también spell.webp como conjuro genérico. Cada escuela reúne, lanza, culmina y disipa."),r.brief.find(l=>/^(For magic,|Magia:)/.test(l))].join(" "),
     t("Derive the 512 px fallbacks from these cells: ","Deriva los respaldos de 512 px de estas celdas: ")+"standing=s[16], run=s[2], tired="+(compactWounds?"health[3]":"wound-s[0]")+", hurt=health[0], down=health[11], recover=health[15], condition=status-control[1]."
   ];
-  if(!compactWounds)lines.push(t("wound-s: 8 columns of 256 px. Row 0 wounded breathing, rows 1–4 escalating pain gestures matching health 4–7, row 5 three two-frame hits then 46–47 transition into injury. Maintain visible pain without a neutral flash.",
-    "wound-s: 8 columnas de 256 px. Fila 0 respiración herida, filas 1–4 niveles de dolor según health 4–7, fila 5 tres impactos de dos cuadros y 46–47 transición a herida. Mantén el dolor visible sin destellos de reposo sano."));
+  if(!compactWounds)lines.push(t("wound-s: 8 columns of 256 px. Row 0 eight progressive wounded breathing levels, runtime plays 0→7→0, rows 1–4 escalating pain gestures matching health 4–7, row 5 three two-frame hits then 46–47 transition into injury. Maintain visible pain without a neutral flash.",
+    "wound-s: 8 columnas de 256 px. Fila 0 ocho niveles progresivos de respiración herida, reproducción 0→7→0, filas 1–4 niveles de dolor según health 4–7, fila 5 tres impactos de dos cuadros y 46–47 transición a herida. Mantén el dolor visible sin destellos de reposo sano."));
   if(rage)lines.push(t("rage.webp: four columns of 256 px. Brace 0–3, tense breathing levels 4–7, release 8–11. Check 4→5→6→7→6→5 at 180 ms, entry and release at 110 ms. No glow.",
     "rage.webp: cuatro columnas de 256 px. Afianza 0–3, respiración tensa 4–7 y recuperación 8–11. Comprueba 4→5→6→7→6→5 a 180 ms, entrada y salida a 110 ms. Sin brillo."));
   if(r.plan.symmetric)lines.push(t(
@@ -311,12 +328,14 @@ function playerInstructions(r,t){
   if(oblique && r.plan.extras){
     const idle=m.neutralIdle;
     const gestures=idle.tracks?Object.values(idle.tracks).flat():idle.extraGestures;
-    if(gestures.some(g=>g.id==="warmup"))lines.push(t(
+    if(gestures.some(g=>g.id==="warmup"))lines.push(r.plan.optimized?t(
+      "Warmup only: draw 9 progressive levels of a single small shoulder stretch, from exact directional neutral at local 0 through a very slight lift at 1 to peak at 8. Keep hands, garment length, feet, face and wing roots steady. Runtime reverses the track. Do not draw a second return.",
+      "Solo calentamiento: 9 niveles progresivos de un estiramiento leve de hombros, desde el neutro direccional exacto en 0 con elevación mínima en 1 hasta el máximo en 8. Manos, largo de ropa, pies, cara y raíces de alas estables. El módulo invierte la pista. No dibujes otra vuelta."):t(
       "Warmup is ONE small shoulder stretch per indicated direction, never a pose collection. Within its 16 cells: 0 exact neutral, 1–3 ease into lift, 4–7 gently raise shoulders, 8 peak, 9–12 release, 13–14 settle close to neutral, 15 exact neutral. Hands stay in their original grip or rest position, feet planted. Keep hem length, wing roots, face, torso scale and lighting fixed. No head swings, hip grabs or crouching.",
       "Calentamiento: UN estiramiento corto de hombros por rumbo indicado. En sus 16 celdas: 0 neutro exacto, 1–3 inicio gradual, 4–7 elevación leve de hombros, 8 máximo, 9–12 soltar, 13–14 casi en reposo, 15 neutro exacto. Manos en su agarre o descanso original y pies apoyados. Conserva largo de ropa, raíces de alas, rostro, escala del torso y luz. Sin cabeceos, manos a la cadera ni agacharse."));
     if(gestures.length)lines.push(t(
-      "Inspect each extra gesture in manifest playback order at its actual timing, including row crossings and both seams to idle. Track both wrists, head, hips and hem. Reject alternating unrelated poses, hand teleports, silhouette pops or sudden changes of clothing. Correct faulty in-betweens locally without retiming, blending or changing approved frames.",
-      "Revisa cada gesto extra en el orden y tiempo del manifiesto, incluidos cambios de fila y ambas uniones con reposo. Sigue muñecas, cabeza, cadera y bajo de la ropa. Rechaza poses inconexas alternadas, manos que saltan, cambios bruscos de silueta o vestuario. Corrige solo los intermedios defectuosos sin alterar tiempos, mezclar cuadros ni cambiar los aprobados."));
+      "Use s[16] or n[16] as the exact idle anchor, never walking cell 0. For each full forward gesture ease through tiny changes at 0→1 and penultimate→last (14→15 for 16 cells). Keep boots, skirt length, cape and tails consistent. Inspect each extra gesture in manifest playback order at its actual timing, including row crossings and both seams to idle. Track both wrists, head, hips and hem. Reject alternating unrelated poses, hand teleports, silhouette pops or sudden changes of clothing. Correct faulty in-betweens locally without retiming, blending or changing approved frames.",
+      "Usa s[16] o n[16] de ancla neutra exacta, nunca la celda 0 de caminata. En cada gesto completo haz cambios mínimos en 0→1 y penúltimo→último (14→15 para 16 celdas). Conserva botas, largo de falda, capa y colas. Revisa cada gesto extra en el orden y tiempo del manifiesto, incluidos cambios de fila y ambas uniones con reposo. Sigue muñecas, cabeza, cadera y bajo de la ropa. Rechaza poses inconexas alternadas, manos que saltan, cambios bruscos de silueta o vestuario. Corrige solo los intermedios defectuosos sin alterar tiempos, mezclar cuadros ni cambiar los aprobados."));
   }
   if(r.plan.optimized){
     lines.push(t(
