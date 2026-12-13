@@ -42,3 +42,7 @@ header nav{display:flex;align-items:center;gap:16px}#language{color:#f8f3e4;bord
 #plan strong{display:block;margin-bottom:.25rem}
 #plan code{display:block;overflow-wrap:anywhere;font-size:.83rem;margin-top:.4rem}
 #playerSettings .check{margin:.55rem 0}
+
+#bodyFields[hidden],#tailControl[hidden],#animalNote[hidden],#extraAnatomy[hidden],#creatureMap[hidden],#humanGuide[hidden],#retry[hidden],#animalLegend[hidden],#humanLegend[hidden]{display:none}
+#creatureMap{width:100%;height:auto;background:#e8efe9;border-radius:8px}
+#planCells{display:block;padding-top:.45rem}

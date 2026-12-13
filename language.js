@@ -1,9 +1,11 @@
 "use strict";
 let language = "en";
 const messages = {
+  manualAnimal:["Manual creature guide. Mark the visible joints and confirm each placement. The guide drawing is never sent.","Guía manual de criatura. Marca los nodos visibles y confirma cada posición. El esquema no se envía."],
+  animalCrop:["Keep the entire creature and its visible extremities inside the frame.","Mantén la criatura y todas sus extremidades visibles dentro de la imagen."],
   shoulderPending:["Click the nearer shoulder or select its side in the list.","Pulsa el hombro más cercano o selecciona el lado en la lista."],
   attachmentPending:["Place the selected attachment on the artwork or clear the mark.","Coloca el anclaje en la ilustración o pulsa Quitar marca."],
-  guideDone:["All 20 landmarks confirmed on your character.","Confirmaste los 20 nodos de tu personaje."],
+  guideDone:["All landmarks confirmed.","Confirmaste todos los nodos."],
   guidePending:["Confirm the current landmark, or exit the guide to discard this edit.","Confirma el nodo actual o sal de la guía para descartar este ajuste."],
   missingSheets:["Missing {0} sheets: {1}","Faltan {0} hojas: {1}"],
   emptyFrame:["Empty animation cell in {0}, frame {1}.","Celda de animación vacía en {0}, cuadro {1}."],

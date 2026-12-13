@@ -1,5 +1,5 @@
 const beats={melee:[110,70,120,110],ranged:[130,75,95,110],magic:[140,120,190,150],dodge:[85,75,125,125,110]};
-const MODULE_VERSION = "0.9.9";
+const MODULE_VERSION = "0.9.10";
 const PACK_ID=/^[a-z0-9_]{1,80}$/;
 const BRIEF_ES=[
   "Estados: cada fila ordinaria usa tres claves (entrada/recuperación, pose sostenida, microvariación). Mantén la postura mientras esté marcada; recuperación desde el último apoyo. Petrificación progresiva en tres claves hasta piedra; parálisis con seis fases de vibración y electricidad fina tras una entrada. Agarre, restricción y miedo legibles a escala de tablero. Conserva las filas de condiciones. Dibuja health.webp en 6 × 6 celdas de 256 px, numeradas desde cero en orden de lectura. 0–2 son impactos distintos (hombro, abdomen y cabeza); 3 es la postura herida en reposo. 4–7 son sujetarse el brazo, limpiarse la cara, protegerse las costillas y apoyarse en el muslo. 8–11 van de las rodillas que ceden hasta caer boca arriba, ojos cerrados y rasguños leves en la cara. 12–13 muestran una inhalación y un temblor en esa misma postura. 14–15 se incorpora sobre un codo y luego sobre una rodilla. 16–18 son intermedios de impacto; 19, una inhalación herida; 20–23 preparan los gestos 4–7. En 24, 33 y 34 dibuja tres niveles intermedios de respiración entre 3 y 19; alinea cara, manos, botas y bastón con la misma pose de reposo. En 25–32 coloca la secuencia 8–15 espejada. Deja vacías las demás celdas. Conserva apoyos y ancla. Adapta las poses a la anatomía y al equipo de la imagen subida. Con vida por debajo del 50 %, el token quieto respira con dolor y varía el gesto cada 4–12 s. A cero PG o con dead activo permanece boca arriba con temblor y respiraciones lentas. La recuperación parte del suelo y termina en el reposo correspondiente a los PG actuales.",
@@ -23,8 +23,8 @@ function torsoHint(points,source){
   return shoulders>0?"front":"back";
 }
 
-function baseRequest({id,name,format,variation,source,points,grip,reviewed,sourceView="inspect",nearShoulder="",attachments={},noMagic=false}) {
-  const hint=torsoHint(points,source);
+function baseRequest({bodyType="humanoid",id,name,format,variation,source,points,grip,reviewed,sourceView="inspect",nearShoulder="",attachments={},noMagic=false}) {
+  const hint=bodyType==="humanoid"?torsoHint(points,source):"inspect";
   const automatic=sourceView==="inspect";
   if(automatic)sourceView=hint;
 
@@ -130,9 +130,10 @@ function makeCommand(r,provider="chatgpt") {
     +" "+(npc?t("Use breath[0] as neutral.","Usa breath[0] como pose neutra."):r.style==="vtt"
       ?t("Register the projected footprint around the cell center for every overhead direction.","Registra la huella proyectada alrededor del centro de la celda en cada rumbo cenital.")
       :t("Maintain a fixed foot-contact baseline. Copy the same neutral bytes into both matching slots: idle-live-s[0] == s[16] and idle-live-n[0] == n[16].","Mantén fija la línea de apoyo de los pies. Copia los mismos bytes neutros en los pares idle-live-s[0] == s[16] e idle-live-n[0] == n[16]."));
-  const equipment=!r.grip?.trim()?t("Match only the items visibly held or worn in the reference image; do not invent weapons or accessories.","Conserva solo los objetos visibles en las manos o sobre el personaje de referencia; no inventes armas ni accesorios."):r.grip;
+  const equipment=!r.grip?.trim() && r.bodyType!=="humanoid"?t("Preserve only visible markings and gear.","Conserva solo marcas y equipo visibles."):!r.grip?.trim()?t("Match only the items visibly held or worn in the reference image; do not invent weapons or accessories.","Conserva solo los objetos visibles en las manos o sobre el personaje de referencia; no inventes armas ni accesorios."):r.grip;
   const files=npc?Object.keys(r.dimensions):[...new Set([...sheetOrder,...Object.keys(r.dimensions)])].filter(file=>r.dimensions[file]);
-  const depth=depthNotes(r);
+  const animal=r.bodyType!=="humanoid";
+  const depth=animal?(r.poseMap.nearShoulder?{nearerShoulder:r.poseMap.nearShoulder}:null):depthNotes(r);
   const request={
     task:english?"Generate the complete playable Foundry VTT sprite package now from the attached character image and this JSON.":"Genera ahora el paquete completo de sprites jugables para Foundry VTT a partir de la imagen adjunta y este JSON.",
     delivery:{
@@ -140,12 +141,12 @@ function makeCommand(r,provider="chatgpt") {
       completion:english?"Create one WebP per entry in sheets at its listed width and height in pixels. Write the manifest object to sprite-manifest.json. Execute this as one job with the attached artwork; do not ask for a separate command for each stage. Keep tool calls, drawing batches, corrections and validation internal. Continue from one sheet to the next automatically. Deliver one downloadable ZIP after every required WebP and sprite-manifest.json are inside and verified. If a hard tool or quota limit prevents completion, identify the blocker and missing files accurately.":"Crea un WebP por entrada de sheets con el ancho y alto indicados en píxeles. Guarda el objeto manifest en sprite-manifest.json. Ejecuta un único encargo con la ilustración adjunta, sin pedir otro comando para cada etapa. Mantén internas las llamadas a herramientas, tandas de dibujo, correcciones y verificaciones. Pasa automáticamente de una hoja a la siguiente. Entrega un único ZIP descargable cuando contenga cada WebP requerido y sprite-manifest.json, ya verificados. Si un límite real de herramientas o cuota impide terminar, identifica el bloqueo y los archivos pendientes."
     },
     provider,module:r.module,style:r.style,language:r.language,actorType:r.plan.actorType,package:tier,...(npc?{}:{noMagic:r.noMagic}),
-    reference:{...r.source,torsoView:r.poseMap.sourceTorsoView,landmarks:r.anatomy,reviewed:r.reviewed,
+    reference:{...r.source,bodyType:r.bodyType,...(animal?{hasTail:r.hasTail}:{}),torsoView:r.poseMap.sourceTorsoView,landmarks:r.anatomy,reviewed:r.reviewed,
       restingPose:r.variation,equipment,...(depth?{depth}:{})},
     imageWorkflow:instructions,assembly,
     production:[
       alphaRule,
-      t("Use only the uploaded character. Interpret normalized landmarks from top left, with anatomical L/R. Trace each hand to its wrist, elbow and shoulder, and each foot to the hip. Respect occluded joints and grips. Preserve proportions, face, hair, materials, costume layers, wings, original lighting and colors. No extra limbs, props, weapons, glow or scenery. Use a fine outline darkened locally from each material. Draw real intermediate poses, never morph, scale or blend the body.",
+      animal?animalMotion(r,t):t("Use only the uploaded character. Interpret normalized landmarks from top left, with anatomical L/R. Trace each hand to its wrist, elbow and shoulder, and each foot to the hip. Respect occluded joints and grips. Preserve proportions, face, hair, materials, costume layers, wings, original lighting and colors. No extra limbs, props, weapons, glow or scenery. Use a fine outline darkened locally from each material. Draw real intermediate poses, never morph, scale or blend the body.",
         "Usa solo el personaje subido. Lee los nodos normalizados desde la esquina superior izquierda, con lados anatómicos. Sigue cada mano hasta muñeca, codo y hombro, y cada pie hasta la cadera. Respeta las articulaciones ocultas y los agarres. Conserva proporciones, rostro, pelo, materiales, capas de ropa, alas, luz y colores. Sin miembros, accesorios, armas, brillos ni escenarios añadidos. Contorno fino del tono de cada material oscurecido. Dibuja poses intermedias reales sin deformar, escalar ni fundir el cuerpo."),
       oblique?t("Painted fantasy miniature. Lock the camera 40 degrees above the ground on a square, axis-aligned map in every pose. Show crown and upper shoulders, readable face and natural foreshortening with full-sized legs. Center pelvis and foot contacts horizontally. Use a fixed baseline and the largest uniform scale fitting all poses, wings and equipment.",
         "Miniatura fantástica pictórica. Fija la cámara a 40 grados sobre el suelo del mapa cuadriculado sin girar los ejes. Muestra coronilla, hombros superiores y rostro legible con escorzo natural y piernas proporcionadas. Centra horizontalmente pelvis y apoyos. Mantén una línea de suelo fija y la mayor escala uniforme que admita todas las poses, alas y equipo."):
@@ -153,7 +154,7 @@ function makeCommand(r,provider="chatgpt") {
           "Miniatura fantástica pictórica, vista ortográfica cenital fija a 90 grados incluso en ataques y caídas. Muestra coronilla, hombros desde arriba, superficies superiores y oclusión natural. Centra la huella sin inclinar la cámara hacia la cara."),
       t("Read cells from zero, left to right then down. Every status sheet has three rows matching conditionRows. Each row is entry, sustained pose, tiny variation. Recover via entry. For grappled and restrained mime resistance with the original body alone, without ropes, chains, another figure, extra hands or effects. Keep the body visible even when hiding.",
         "Numera desde cero por filas de izquierda a derecha. Cada hoja de estados tiene tres filas según conditionRows. En cada fila dibuja entrada, postura sostenida y variación mínima. Recupera pasando por la entrada. En grappled y restrained simula resistencia solo con el cuerpo del personaje, sin cuerdas, cadenas, otras figuras, manos añadidas ni efectos. Mantén el cuerpo visible incluso en sigilo."),
-      t("Register the planted sole, pelvis, hem and wing tips. Breathing gently lifts the rib cage and shoulders without widening limbs or armor. Space levels evenly in amplitude for eased forward and reverse playback. Hair and clothing follow with a small delay.",
+      animal?t("Hold the grounded contacts stable. Four breathing amplitudes, not four separate cycles. Reuse precisely the same support and lighting on return.","Mantén estables los apoyos. Cuatro amplitudes respiratorias de un solo ciclo. Conserva los mismos apoyos y luz al regresar."):t("Register the planted sole, pelvis, hem and wing tips. Breathing gently lifts the rib cage and shoulders without widening limbs or armor. Space levels evenly in amplitude for eased forward and reverse playback. Hair and clothing follow with a small delay.",
         "Registra el pie de apoyo, pelvis, bajo y puntas de alas. La respiración eleva suavemente tórax y hombros sin ensanchar miembros ni armadura. Espacia los niveles uniformemente en amplitud para la reproducción suave de ida y vuelta. Pelo y ropa siguen con leve retraso."),
       ...(npc?[t("Only nine WebPs. Keep one readable south-facing design. breath.webp has four progressive 256 px poses in one row (0→1→2→3→2→1). attack.webp has four 256 px poses: prepare, strike, follow through and recover. Use one generic gesture for every attack and cast. Status cells are 256 px square. Derive standing.webp from breath[0] at 512 px. Do not add movement, spell or other atlases.",
         "Solo nueve WebP. Conserva una vista legible hacia el sur. breath.webp contiene cuatro poses progresivas de 256 px en una fila (0→1→2→3→2→1). attack.webp tiene cuatro poses de 256 px: prepara, golpea, acompaña y recupera. Un solo gesto para ataques y conjuros. Celdas de estados de 256 px. Deriva standing.webp de breath[0] a 512 px. No añadas hojas de movimiento, hechizos ni otras.")] : playerInstructions(r,t))
@@ -183,7 +184,10 @@ function sheetCount(p){
 }
 function makeRequest(input){
   const plan=packageOptions(input,input.format);
-  const r=baseRequest({...input,noMagic:plan.noMagic});
+  const bodyType=plan.npc && ["quadruped","winged-two","winged-four"].includes(input.bodyType)?input.bodyType:"humanoid";
+  const r=baseRequest({...input,bodyType,noMagic:plan.noMagic});
+  r.bodyType=bodyType;
+  r.hasTail=input.hasTail!==false;
   r.plan=plan;
   const {npc,oblique,tier,levels,rage,extras,compactWounds}=plan;
   const {manifest,dimensions}=r;
@@ -270,4 +274,41 @@ function healthInstructions(r,light){
   const text=r.brief.find(line=>line.includes("health.webp")).replace("boots and staff","boots and existing gear").replace("botas y bastón","botas y equipo existente");
   if(!light)return text;
   return text.replace(/0–2 [^;]+;/,r.language==="en"?"0–2 repeat one recoil;":"0–2 repiten un retroceso;");
+}
+
+function animalMotion(r,t){
+  const wings=r.bodyType.startsWith("winged");
+  return [
+    t("Draw only the uploaded creature. L/R are anatomical sides. Coordinates are normalized from the top left. Reproject marked joints to the chosen camera. Locate unplaced points on the source. Preserve occlusion, limb lengths, markings, materials, lighting and the exact count of limbs. Do not add humanoid anatomy or equipment. A thin outline follows each local color in a darker shade. Maintain one stable silhouette without morphing or ghost outlines.",
+      "Dibuja solo la criatura subida. L/R son lados anatómicos. Coordenadas normalizadas desde arriba a la izquierda. Reproyecta los nodos a la cámara elegida. Localiza puntos pendientes en la referencia. Conserva oclusión, longitud y cantidad exacta de miembros, marcas, materiales y luz. No añadas anatomía humana ni equipo. Contorno fino de tono local oscurecido. Silueta estable sin deformación ni rastros."),
+    r.bodyType==="winged-two"?t("Two hind legs and two wings as forelimbs. No extra front legs. Keep both hind contacts grounded. Brace, extend neck or beak in a short strike, follow through and settle. Balance through the hips.",
+      "Dos patas traseras y dos alas como extremidades anteriores. Sin patas delanteras adicionales. Conserva ambos apoyos traseros. Afianza la cadera, extiende cuello o pico en un ataque corto, acompaña y vuelve al equilibrio."):
+      t("Exactly four legs. Track shoulder → elbow → carpus → forefoot and hip → stifle → hock → hind foot on each side. Preserve paws, hooves or claws from the art. For the attack, compress over the hindquarters, push into a short forward head or muzzle strike, transfer weight to the forelegs and settle within the same square.",
+        "Exactamente cuatro patas. Sigue hombro → codo → carpo → apoyo delantero y cadera → rodilla → corvejón → apoyo trasero por lado. Conserva patas, pezuñas o garras originales. Para atacar carga los cuartos traseros, impulsa cabeza u hocico al frente, pasa el peso a las patas delanteras y vuelve al equilibrio dentro de la casilla."),
+    wings?t("One pair of wings. Track root, bend and tip independently on both sides. Preserve the real attachment and front/back overlap. Fold slightly on recovery. Wing tips trail the body without changing span or clipping.",
+      "Un par de alas. Sigue raíz, pliegue y punta por lado. Respeta inserción y solapamiento de frente y espalda. Recoge ligeramente al recuperar. Retrasa las puntas sin cambiar la envergadura ni recortarlas."):t("No wings.","Sin alas."),
+    r.hasTail?t("Only if visible or confirmed, keep the original tail attached to the pelvis and let its tip follow with a slight delay.","Solo si es visible o está confirmada, mantén la cola original unida a la pelvis con leve retraso de la punta."):t("No tail.","Sin cola."),
+    t("Breathing lifts the rib cage subtly with a tiny neck response. Keep skull and limbs rigid in volume. Show fear by recoiling, restraint by bracing, sleep by folding the legs and incapacitation by settling on the side. Preserve species-specific articulation and visible contacts during recovery.",
+      "La respiración eleva levemente el tórax y acompaña con el cuello. Mantén el volumen de cráneo y extremidades. Miedo con retroceso, restricción con resistencia, sueño recogiendo las patas e incapacidad apoyándose de lado. Respeta articulaciones y apoyos propios de la especie durante la recuperación.")
+  ].join(" ");
+}
+// Count actual packed slots including unused cells and the single-frame fallbacks.
+const counts=new Map();
+function workload(plan){
+  if(plan.npc)return 1+4+4+6*9;
+  const key=JSON.stringify(plan);
+  if(!counts.has(key)){
+    const r=makeRequest({...plan,id:"preview",name:"Preview",points:{},format:plan.oblique?"oblique":"vtt"});
+    const m=r.manifest.motion;
+    const sizes=new Map();
+    for(const group of [m,m.postures,m.combat,m.health]){
+      for(const [code,file] of Object.entries(group.sheets)){
+        sizes.set(file,m.special.layouts[code]?.cell ?? (group===m?m.directionalCell:m.cell));
+      }
+    }
+    let cells=0;
+    for(const [file,[width,height]] of Object.entries(r.dimensions))cells+=width*height/(sizes.get(file)??512)**2;
+    counts.set(key,cells);
+  }
+  return counts.get(key);
 }

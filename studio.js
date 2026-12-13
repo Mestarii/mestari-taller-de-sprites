@@ -4,7 +4,7 @@ $("moduleVersion").textContent=MODULE_VERSION;
 const board=$("poseCanvas"),ctx=board.getContext("2d");
 let picture=null, source=null, points={}, generation=0, detection=0, multi=false, result=null, customId=false;
 // Pixel coordinates on the 512 × 512 front-view example; never exported.
-const guideLandmarks = [
+const humanGuideMarks = [
   ["crown",244,23],["head",246,119],
   ["shoulderL",303,162],["shoulderR",174,166],["torso",247,202],
   ["elbowL",310,229],["elbowR",153,242],["pelvis",242,280],
@@ -12,6 +12,7 @@ const guideLandmarks = [
   ["hipL",270,285],["hipR",215,289],["kneeL",273,369],["kneeR",211,372],
   ["ankleL",286,440],["ankleR",200,443],["footL",294,488],["footR",191,489]
 ];
+let guideLandmarks=humanGuideMarks;
 let guideStep = -1, draftPoint = null;
 let attachments={}, placingExtra=false,pickingShoulder=false;
 function closeShoulderPicker(){pickingShoulder=false;$("shoulderHint").textContent="";}
@@ -83,7 +84,7 @@ function renderGuide() {
   if(!active)return;
   const [key,x,y]=guideLandmarks[guideStep];
   const point=selectedPoint(),required=FRAME_REQUIRED.has(key);
-  $("guideProgress").textContent=choose("Luma · Landmark ","Luma · Nodo ")+(guideStep+1)+choose(" of "," de ")+guideLandmarks.length;
+  $("guideProgress").textContent=choose("Landmark ","Nodo ")+(guideStep+1)+choose(" of "," de ")+guideLandmarks.length;
   $("guideJoint").textContent=jointName(key);
   $("guideMarker").style.left=(100*x/512)+"%";
   $("guideMarker").style.top=(100*y/512)+"%";
@@ -132,7 +133,7 @@ function invalidate(){showPlan();result=null;notices.delete("feedback");$("resul
 function invalidatePose(){invalidate();$("complete").checked=false;}
 function message(key){notice("status",key);}
 function showViewHint(){
-  const hint=torsoHint(points,source);
+  const hint=bodyProfile==="humanoid"?torsoHint(points,source):"inspect";
   const labels={front:choose("Likely front","Probablemente de frente"),back:choose("Likely rear","Probablemente de espaldas"),inspect:choose("View uncertain","Vista incierta")};
   $("viewHint").textContent=$("sourceView").value==="inspect"?labels[hint]+choose(" · Check the illustration or select the torso view above."," · Comprueba la ilustración o elige la vista del torso arriba."):"";
 }
@@ -145,7 +146,7 @@ function updateParts(){
     const p=points[key],state=p?(p.hidden?choose("hidden","oculta"):p.source==="manual"?choose("adjusted","ajustada"):choose("detected","detectada")):choose("pending","pendiente");
     $("joint").add(new Option(jointName(key)+" · "+state,key));
   }
-  if(selected)$("joint").value=selected;
+  if(ANATOMY.some(([k])=>k===selected))$("joint").value=selected;
   $("count").textContent=translated("count",Object.keys(points).length,ANATOMY.length);
   $("occlude").disabled=FRAME_REQUIRED.has($("joint").value);
   $("activeJoint").textContent=translated("selected",$("joint").selectedOptions[0].text);
@@ -166,7 +167,7 @@ function draw(){
   }
   // Bridge hidden joints only between observed endpoints of the same limb.
   ctx.setLineDash([4*scale,4*scale]);
-  for(const side of ["L","R"])for(const chain of [["shoulder","elbow","wrist","hand"],["hip","knee","ankle","foot"]]){
+  for(const side of ["L","R"])for(const chain of activeChains){
     let start=null,gap=false;
     for(const joint of chain){
       const node=displayed[joint+side];
@@ -219,6 +220,7 @@ board.onkeydown=e=>{
 $("joint").onchange=()=>{closeShoulderPicker();placingExtra=false;updateParts();};
 $("occlude").onclick=()=>{const key=$("joint").value;if(multi||FRAME_REQUIRED.has(key))return;points[key]=hiddenJoint("cover");invalidatePose();nextMissing();};
 async function analyze(){
+  if(bodyProfile!=="humanoid"){if(picture)message("manualAnimal");return;}
   if(!picture)return;
   const sequence=++detection,revision=generation,img=picture;
   message("analyzing");
@@ -238,6 +240,7 @@ async function analyze(){
 $("retry").onclick=analyze;
 async function loadImage(file){
   const filename=file.name;
+  profileDrafts.clear();
   const revision=++generation;detection++;picture=null;points={};source=null;multi=false;leaveGuide();invalidatePose();
   closeShoulderPicker();placingExtra=false;attachments={};$("extraKey").selectedIndex=0;$("attachmentName").value="";
   $("nearShoulder").value="";$("extraAnatomy").open=false;
@@ -262,8 +265,46 @@ $("file").onchange=()=>{const f=$("file").files[0];if(f)opening=loadImage(f);};
 function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);showPlan();}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
 for(const id of ["noMagic","sourceView","nearShoulder","grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
+const profileDrafts=new Map();
+function reflectBody(){
+  const animal=bodyProfile!=="humanoid";
+  $("bodyFields").hidden=$("actorType").value!=="npc";
+  $("tailControl").hidden=$("animalNote").hidden=$("animalLegend").hidden=$("creatureMap").hidden=!animal;
+  $("humanGuide").hidden=$("humanLegend").hidden=$("retry").hidden=$("extraAnatomy").hidden=animal;
+  $("startGuide").textContent=choose("Guide me through all "+ANATOMY.length+" landmarks","Guiarme por los "+ANATOMY.length+" nodos");
+}
+function switchBody(){
+  const next=$("actorType").value==="npc"?$("bodyType").value:"humanoid";
+  const same=next===bodyProfile;
+  if(same && next==="humanoid"){reflectBody();return;}
+  detection++;closeShoulderPicker();placingExtra=false;guideStep=-1;draftPoint=null;
+  profileDrafts.set(bodyProfile,{points,attachments,multi,checked:$("complete").checked,grip:$("grip").value,near:$("nearShoulder").value});
+  bodyProfile=next;
+  const saved=profileDrafts.get(next);
+  $("grip").value=saved?.grip??"";$("nearShoulder").value=saved?.near??"";
+  points=saved?.points??{};attachments=saved?.attachments??{};multi=saved?.multi??false;
+  $("complete").checked=!same && !!saved?.checked;
+  $("attachmentName").value=attachments[$("extraKey").value]?.item??"";
+  if(next==="humanoid"){
+    ANATOMY=humanNodes;BONES=humanBones;FRAME_REQUIRED=humanRequired;activeChains=humanChains;
+    guideLandmarks=humanGuideMarks;
+  }else{
+    guideLandmarks=creatureGuide(next);
+    if(!$("hasTail").checked){delete points.tailRoot;delete points.tailTip;}
+    drawGuideDiagram(guideLandmarks);
+  }
+  reflectBody();invalidate();updateParts();nextMissing();
+  if(picture){
+    if(next!=="humanoid")message("manualAnimal");
+    else if(multi)message("multiple");
+    else if(!saved || !Object.keys(points).length)void analyze();
+    else message(saved.checked?"guideDone":"proposed");
+  }
+}
+for(const key of ["actorType","bodyType","hasTail"])$(key).addEventListener("change",switchBody);
+reflectBody();
 function planSettings(){
-  return {actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
+  return {bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
     rage:$("rage").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
 }
 function showPlan(){
@@ -272,6 +313,8 @@ function showPlan(){
   $("playerSettings").hidden=npc;
   $("obliqueOptions").hidden=!oblique;
   const count=sheetCount(profile);
+  const summary=workload(profile);
+  $("planCells").textContent=summary+choose(" sheet slots · includes reused and empty cells"," celdas · incluye reutilizadas y vacías");
   $("planTitle").textContent=(npc?"NPC":$("tier").selectedOptions[0].text)+" · "+count+choose(" WebP + manifest"," WebP + manifiesto");
   $("planFolder").textContent="assets/"+profile.actorType+"/"+($("pid").value.trim()||"…")+"/";
   $("tierDetail").textContent=tier==="light"?choose("One dodge and one hit reaction.","Una esquiva y una reacción de daño."):choose("Three dodges and three hit reactions.","Tres esquivas y tres reacciones de daño.");
@@ -298,7 +341,7 @@ function checkedRequest(){
   const missing=ANATOMY.filter(([k])=>!points[k]);
 
   for(const key of FRAME_REQUIRED){
-    const p=points[key];if(p && (p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1))throw problem("cropped");
+    const p=points[key];if(p && (p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1))throw problem(bodyProfile==="humanoid"?"cropped":"animalCrop");
   }
   const reviewed=$("complete").checked && missing.length===0;
   return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,nearShoulder:$("nearShoulder").value,attachments:structuredClone(attachments),...planSettings(),source,points,reviewed,grip:$("grip").value.trim()});
@@ -443,6 +486,7 @@ reduced.addEventListener("change",e=>{paused=e.matches;refreshPreview();});
 refreshPreview();
 let opening=Promise.resolve();
 bindLanguage(()=>{
+  reflectBody();
   showPlan();
   if(picture)updateParts();
   if(result)generate(false);
