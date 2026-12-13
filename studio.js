@@ -128,7 +128,7 @@ $("confirmNode").onclick=()=>{
   }
 };
 $("endGuide").onclick=()=>{leaveGuide();$("startGuide").focus({preventScroll:true});};
-function invalidate(){result=null;notices.delete("feedback");$("result").hidden=true;$("feedback").textContent="";}
+function invalidate(){showPlan();result=null;notices.delete("feedback");$("result").hidden=true;$("feedback").textContent="";}
 function invalidatePose(){invalidate();$("complete").checked=false;}
 function message(key){notice("status",key);}
 function showViewHint(){
@@ -259,9 +259,36 @@ async function loadImage(file){
   finally{URL.revokeObjectURL(url);}
 }
 $("file").onchange=()=>{const f=$("file").files[0];if(f)opening=loadImage(f);};
-function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);}
+function updateId(){if(!customId)$("pid").value=$("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,80);showPlan();}
 $("name").oninput=()=>{updateId();invalidate();};$("pid").oninput=()=>{customId=true;invalidate();};
 for(const id of ["noMagic","sourceView","nearShoulder","grip","format","variation","complete"])$(id).addEventListener("input",invalidate);
+function planSettings(){
+  return {actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
+    rage:$("rage").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
+}
+function showPlan(){
+  const profile=packageOptions(planSettings(),$("format").value);
+  const {npc,oblique,tier}=profile;
+  $("playerSettings").hidden=npc;
+  $("obliqueOptions").hidden=!oblique;
+  const count=sheetCount(profile);
+  $("planTitle").textContent=(npc?"NPC":$("tier").selectedOptions[0].text)+" · "+count+choose(" WebP + manifest"," WebP + manifiesto");
+  $("planFolder").textContent="assets/"+profile.actorType+"/"+($("pid").value.trim()||"…")+"/";
+  $("tierDetail").textContent=tier==="light"?choose("One dodge and one hit reaction.","Una esquiva y una reacción de daño."):choose("Three dodges and three hit reactions.","Tres esquivas y tres reacciones de daño.");
+  $("planDescription").textContent=npc?choose("Breathing, one attack and six condition sheets. Spells reuse the attack.","Respiración, un ataque y seis hojas de estados. Los conjuros reutilizan el ataque."):
+    (oblique?profile.levels+choose(" breathing levels"," niveles de respiración"):choose("Directional breathing","Respiración direccional"))+
+    choose(" · eight directions · stealth · combat · conditions"," · ocho rumbos · sigilo · combate · estados");
+}
+function resetPlan(){
+  const tier=$("tier").value;
+  $("noMagic").checked=tier!=="complete";
+  $("rage").checked=tier==="complete";
+  $("compactWounds").checked=tier!=="complete";
+  $("extras").checked=tier!=="light";
+}
+for(const id of ["actorType","tier","noMagic","rage","extras","compactWounds","format"])
+  $(id).addEventListener("change",()=>{if(id==="tier")resetPlan();invalidate();showPlan();});
+resetPlan();showPlan();
 function checkedRequest(){
   if(multi)throw problem("multiple");
   if(pickingShoulder)throw problem("shoulderPending");
@@ -274,7 +301,7 @@ function checkedRequest(){
     const p=points[key];if(p && (p.hidden||p.x<=0||p.x>=1||p.y<=0||p.y>=1))throw problem("cropped");
   }
   const reviewed=$("complete").checked && missing.length===0;
-  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,nearShoulder:$("nearShoulder").value,attachments:structuredClone(attachments),noMagic:$("noMagic").checked,source,points,reviewed,grip:$("grip").value.trim()});
+  return makeRequest({id:$("pid").value.trim(),name:$("name").value,format:$("format").value,variation:$("variation").selectedOptions[0].text,sourceView:$("sourceView").value,nearShoulder:$("nearShoulder").value,attachments:structuredClone(attachments),...planSettings(),source,points,reviewed,grip:$("grip").value.trim()});
 }
 let selectedAI="chatgpt";
 function generate(focusResult=true){
@@ -416,6 +443,7 @@ reduced.addEventListener("change",e=>{paused=e.matches;refreshPreview();});
 refreshPreview();
 let opening=Promise.resolve();
 bindLanguage(()=>{
+  showPlan();
   if(picture)updateParts();
   if(result)generate(false);
   refreshPreview();

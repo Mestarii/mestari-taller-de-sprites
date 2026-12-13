@@ -36,3 +36,9 @@ header nav{display:flex;align-items:center;gap:16px}#language{color:#f8f3e4;bord
 
 .preview-grid,.oblique-board{width:min(100%,288px);aspect-ratio:1;margin:8px auto 16px;background-color:#697a42;background-image:linear-gradient(to right,rgba(25,31,20,.55) 1px,transparent 1px),linear-gradient(to bottom,rgba(25,31,20,.55) 1px,transparent 1px),url("assets/grass-board.webp");background-size:33.333% 33.333%,33.333% 33.333%,100% 100%;box-shadow:inset 0 0 0 1px #424a31}
 .preview-grid .frame-window{width:33.333%;height:auto;aspect-ratio:1}
+
+#playerSettings[hidden],#obliqueOptions[hidden]{display:none}
+#plan{margin:1rem 0;padding:.85rem 1rem;border-left:3px solid var(--gold);border-radius:4px;background:#e9eee4;color:var(--ink);font-size:.95rem;line-height:1.4}
+#plan strong{display:block;margin-bottom:.25rem}
+#plan code{display:block;overflow-wrap:anywhere;font-size:.83rem;margin-top:.4rem}
+#playerSettings .check{margin:.55rem 0}
