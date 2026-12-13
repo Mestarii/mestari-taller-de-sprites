@@ -308,6 +308,16 @@ function playerInstructions(r,t){
   if(r.plan.symmetric)lines.push(t(
     "Only if anatomy, markings, equipment, lighting and clothing are mirror-safe, draw S SE E NE N and derive W SW NW from E SE NE by horizontal reflection within each cell. Exchange local phases i and (i+4)%8 separately in walk and crouch. Keep idle indices. If uncertain draw all eight. Deliver every file.",
     "Solo con simetría de anatomía, marcas, equipo, luz y ropa dibuja S SE E NE N y refleja horizontalmente cada celda de E SE NE para O SO NO. Intercambia fases locales i y (i+4)%8 por separado en marcha y sigilo. Conserva índices de reposo. Ante dudas dibuja los ocho. Entrega todos los archivos."));
+  if(oblique && r.plan.extras){
+    const idle=m.neutralIdle;
+    const gestures=idle.tracks?Object.values(idle.tracks).flat():idle.extraGestures;
+    if(gestures.some(g=>g.id==="warmup"))lines.push(t(
+      "Warmup is ONE small shoulder stretch per indicated direction, never a pose collection. Within its 16 cells: 0 exact neutral, 1–3 ease into lift, 4–7 gently raise shoulders, 8 peak, 9–12 release, 13–14 settle close to neutral, 15 exact neutral. Hands stay in their original grip or rest position, feet planted. Keep hem length, wing roots, face, torso scale and lighting fixed. No head swings, hip grabs or crouching.",
+      "Calentamiento: UN estiramiento corto de hombros por rumbo indicado. En sus 16 celdas: 0 neutro exacto, 1–3 inicio gradual, 4–7 elevación leve de hombros, 8 máximo, 9–12 soltar, 13–14 casi en reposo, 15 neutro exacto. Manos en su agarre o descanso original y pies apoyados. Conserva largo de ropa, raíces de alas, rostro, escala del torso y luz. Sin cabeceos, manos a la cadera ni agacharse."));
+    if(gestures.length)lines.push(t(
+      "Inspect each extra gesture in manifest playback order at its actual timing, including row crossings and both seams to idle. Track both wrists, head, hips and hem. Reject alternating unrelated poses, hand teleports, silhouette pops or sudden changes of clothing. Correct faulty in-betweens locally without retiming, blending or changing approved frames.",
+      "Revisa cada gesto extra en el orden y tiempo del manifiesto, incluidos cambios de fila y ambas uniones con reposo. Sigue muñecas, cabeza, cadera y bajo de la ropa. Rechaza poses inconexas alternadas, manos que saltan, cambios bruscos de silueta o vestuario. Corrige solo los intermedios defectuosos sin alterar tiempos, mezclar cuadros ni cambiar los aprobados."));
+  }
   if(r.plan.optimized){
     lines.push(t(
       "idle-live-s/n use 256 px cells. Begin with motion.neutralIdle.levels progressive breaths from neutral to peak. Then follow tracks by direction, start and count. Copy directional cell 16 to each track start. reverse=true goes to peak only, runtime returns. Otherwise draw the full action ending at that same neutral. Blink open, half, closed, half, open (20/35/65/45/35 ms). Glance back with shoulders. Shift weight and settle shoulders subtly. For listed extras stretch gently, tap a foot, scratch naturally or check actual clothes with a free hand. Set outfitType if present to armor, skirt-tabard or clothing. No body warping or blended frames.",
