@@ -1,5 +1,5 @@
 const beats={melee:[110,70,120,110],ranged:[130,75,95,110],magic:[140,120,190,150],dodge:[85,75,125,125,110]};
-const MODULE_VERSION = "0.9.10";
+const MODULE_VERSION = "0.9.11";
 const PACK_ID=/^[a-z0-9_]{1,80}$/;
 const BRIEF_ES=[
   "Estados: cada fila ordinaria usa tres claves (entrada/recuperación, pose sostenida, microvariación). Mantén la postura mientras esté marcada; recuperación desde el último apoyo. Petrificación progresiva en tres claves hasta piedra; parálisis con seis fases de vibración y electricidad fina tras una entrada. Agarre, restricción y miedo legibles a escala de tablero. Conserva las filas de condiciones. Dibuja health.webp en 6 × 6 celdas de 256 px, numeradas desde cero en orden de lectura. 0–2 son impactos distintos (hombro, abdomen y cabeza); 3 es la postura herida en reposo. 4–7 son sujetarse el brazo, limpiarse la cara, protegerse las costillas y apoyarse en el muslo. 8–11 van de las rodillas que ceden hasta caer boca arriba, ojos cerrados y rasguños leves en la cara. 12–13 muestran una inhalación y un temblor en esa misma postura. 14–15 se incorpora sobre un codo y luego sobre una rodilla. 16–18 son intermedios de impacto; 19, una inhalación herida; 20–23 preparan los gestos 4–7. En 24, 33 y 34 dibuja tres niveles intermedios de respiración entre 3 y 19; alinea cara, manos, botas y bastón con la misma pose de reposo. En 25–32 coloca la secuencia 8–15 espejada. Deja vacías las demás celdas. Conserva apoyos y ancla. Adapta las poses a la anatomía y al equipo de la imagen subida. Con vida por debajo del 50 %, el token quieto respira con dolor y varía el gesto cada 4–12 s. A cero PG o con dead activo permanece boca arriba con temblor y respiraciones lentas. La recuperación parte del suelo y termina en el reposo correspondiente a los PG actuales.",
@@ -125,8 +125,8 @@ function makeCommand(r,provider="chatgpt") {
     "Create every master, batch, effect and intermediate sheet directly as native straight RGBA PNG with a genuinely transparent background (alpha 0). Never generate on a white, gray, colored or checkerboard backdrop or remove backgrounds by color-keying or flood-fill. Preserve partial alpha in soft magic, smoke, pale strands and antialiasing; preserve white fabric, sclera and highlights. Empty margins, enclosed openings between hair locks or clothing folds, and unused cells must decode to exact alpha 0. Inspect decoded final WebPs on saturated teal (#00D8C8) and dark charcoal (#1E1E22).",
     "Genera cada maestra, lote, efecto y hoja intermedia directamente en PNG RGBA nativo con alfa recto y fondo transparente (alfa 0). Nunca dibujes sobre blanco, gris, color sólido o damero ni elimines el fondo con clave de color o relleno por inundación. Conserva el alfa parcial en magia suave, humo, hebras claras y suavizado; respeta prendas blancas, esclerótica y reflejos. Márgenes vacíos, huecos entre mechones o pliegues y casillas sin usar deben decodificar a alfa 0 exacto. Inspecciona los WebP finales decodificados sobre turquesa (#00D8C8) y carbón (#1E1E22).");
   const assembly=t(
-    "Treat sheet dimensions as final packing targets. Pass the uploaded character reference to EVERY generation batch, plus the finished directional neutral when useful. Lock identity, costume, lighting, scale and selected camera. Draw manageable native transparent RGBA strips or grids. When resizing use Pillow convert('RGBa'), resize with LANCZOS, then convert('RGBA'). Register all cells on a common canvas with fixed scale, never trim or fit each cell independently. Keep a 2 px alpha-0 safety margin on all four edges of every cell. Paste RGBA bytes with sheet.paste(cell, (x, y)) without a mask. Derive each specified 512 px fallback from its approved source cell using the same resampler. Encode WebP with lossless=True, exact=True. Keep all validated sheets for the single final ZIP.",
-    "Las dimensiones son las medidas finales de montaje. Adjunta la ilustración original a CADA lote y, cuando ayude, el reposo direccional terminado. Fija identidad, ropa, luz, escala y cámara. Dibuja tiras o cuadrículas manejables en RGBA transparente nativo. Al escalar con Pillow usa convert('RGBa'), resize con LANCZOS y después convert('RGBA'). Registra todas las celdas en un lienzo común a escala fija, sin recortar ni ajustar cada pose por separado. Conserva un margen de seguridad de 2 px con alfa 0 en los cuatro bordes de cada celda. Copia los bytes RGBA con sheet.paste(cell, (x, y)) sin máscara. Deriva cada respaldo de 512 px de la celda aprobada con el mismo remuestreo. Codifica WebP con lossless=True, exact=True y conserva las hojas validadas hasta montar el ZIP único.")
+    "Treat sheet dimensions as final packing targets. Pass the uploaded character reference to EVERY generation batch, plus the finished directional neutral when useful. Lock identity, costume, lighting, scale and selected camera. Draw manageable native transparent RGBA strips or grids. When resizing use Pillow convert('RGBa'), resize with LANCZOS, then convert('RGBA'). Register all cells on a common canvas with fixed scale, never trim or fit each cell independently. Keep a 2 px alpha-0 safety margin on all four edges of every cell. Paste RGBA bytes with sheet.paste(cell, (x, y)) without a mask. Derive each specified 512 px fallback from its approved source cell using the same resampler. Encode WebP with lossless=True, exact=True, method=6, quality=100. Keep all validated sheets for the single final ZIP.",
+    "Las dimensiones son las medidas finales de montaje. Adjunta la ilustración original a CADA lote y, cuando ayude, el reposo direccional terminado. Fija identidad, ropa, luz, escala y cámara. Dibuja tiras o cuadrículas manejables en RGBA transparente nativo. Al escalar con Pillow usa convert('RGBa'), resize con LANCZOS y después convert('RGBA'). Registra todas las celdas en un lienzo común a escala fija, sin recortar ni ajustar cada pose por separado. Conserva un margen de seguridad de 2 px con alfa 0 en los cuatro bordes de cada celda. Copia los bytes RGBA con sheet.paste(cell, (x, y)) sin máscara. Deriva cada respaldo de 512 px de la celda aprobada con el mismo remuestreo. Codifica WebP con lossless=True, exact=True, method=6, quality=100 y conserva las hojas validadas hasta montar el ZIP único.")
     +" "+(npc?t("Use breath[0] as neutral.","Usa breath[0] como pose neutra."):r.style==="vtt"
       ?t("Register the projected footprint around the cell center for every overhead direction.","Registra la huella proyectada alrededor del centro de la celda en cada rumbo cenital.")
       :t("Maintain a fixed foot-contact baseline. Copy the same neutral bytes into both matching slots: idle-live-s[0] == s[16] and idle-live-n[0] == n[16].","Mantén fija la línea de apoyo de los pies. Copia los mismos bytes neutros en los pares idle-live-s[0] == s[16] e idle-live-n[0] == n[16]."));
@@ -152,35 +152,38 @@ function makeCommand(r,provider="chatgpt") {
         "Miniatura fantástica pictórica. Fija la cámara a 40 grados sobre el suelo del mapa cuadriculado sin girar los ejes. Muestra coronilla, hombros superiores y rostro legible con escorzo natural y piernas proporcionadas. Centra horizontalmente pelvis y apoyos. Mantén una línea de suelo fija y la mayor escala uniforme que admita todas las poses, alas y equipo."):
         t("Painted fantasy miniature, fixed orthographic 90-degree view directly above the board, even for attacks and fallen poses. Show crown, shoulder tops, upper surfaces and natural occlusion. Keep the footprint centered. Never tilt toward the face.",
           "Miniatura fantástica pictórica, vista ortográfica cenital fija a 90 grados incluso en ataques y caídas. Muestra coronilla, hombros desde arriba, superficies superiores y oclusión natural. Centra la huella sin inclinar la cámara hacia la cara."),
-      t("Read cells from zero, left to right then down. Every status sheet has three rows matching conditionRows. Each row is entry, sustained pose, tiny variation. Recover via entry. For grappled and restrained mime resistance with the original body alone, without ropes, chains, another figure, extra hands or effects. Keep the body visible even when hiding.",
-        "Numera desde cero por filas de izquierda a derecha. Cada hoja de estados tiene tres filas según conditionRows. En cada fila dibuja entrada, postura sostenida y variación mínima. Recupera pasando por la entrada. En grappled y restrained simula resistencia solo con el cuerpo del personaje, sin cuerdas, cadenas, otras figuras, manos añadidas ni efectos. Mantén el cuerpo visible incluso en sigilo."),
+      t("Read cells from zero, left to right then down. Follow the exact rows in conditionRows. Each row is entry, sustained pose, tiny variation. Recover via entry. For grappled and restrained mime resistance with the original body alone, without ropes, chains, another figure, extra hands or effects. Keep the body visible even when hiding.",
+        "Numera desde cero por filas de izquierda a derecha. Usa las filas exactas de conditionRows. En cada fila dibuja entrada, postura sostenida y variación mínima. Recupera pasando por la entrada. En grappled y restrained simula resistencia solo con el cuerpo del personaje, sin cuerdas, cadenas, otras figuras, manos añadidas ni efectos. Mantén el cuerpo visible incluso en sigilo."),
       animal?t("Hold the grounded contacts stable. Four breathing amplitudes, not four separate cycles. Reuse precisely the same support and lighting on return.","Mantén estables los apoyos. Cuatro amplitudes respiratorias de un solo ciclo. Conserva los mismos apoyos y luz al regresar."):t("Register the planted sole, pelvis, hem and wing tips. Breathing gently lifts the rib cage and shoulders without widening limbs or armor. Space levels evenly in amplitude for eased forward and reverse playback. Hair and clothing follow with a small delay.",
         "Registra el pie de apoyo, pelvis, bajo y puntas de alas. La respiración eleva suavemente tórax y hombros sin ensanchar miembros ni armadura. Espacia los niveles uniformemente en amplitud para la reproducción suave de ida y vuelta. Pelo y ropa siguen con leve retraso."),
-      ...(npc?[t("Only nine WebPs. Keep one readable south-facing design. breath.webp has four progressive 256 px poses in one row (0→1→2→3→2→1). attack.webp has four 256 px poses: prepare, strike, follow through and recover. Use one generic gesture for every attack and cast. Status cells are 256 px square. Derive standing.webp from breath[0] at 512 px. Do not add movement, spell or other atlases.",
+      ...(npc && tier!=="npc-basic"?[t(
+        "South facing only. Use 256 px cells. breath.webp has "+levels+" progressive poses in one row, played forward and back. attack.webp has "+(r.plan.advanced?6:4)+" poses in one row from preparation through contact to recovery, reused for casts. Derive standing.webp from breath[0] at 512 px. Each conditionRows row is ONE shared performance for all its aliases. No additional sheets.",
+        "Solo hacia el sur. Celdas de 256 px. breath.webp tiene "+levels+" poses progresivas en una fila de ida y vuelta. attack.webp tiene "+(r.plan.advanced?6:4)+" poses en una fila desde preparación hasta contacto y retorno, también para conjuros. Deriva standing.webp de breath[0] a 512 px. Cada fila en conditionRows es una sola actuación para todos sus alias. Sin hojas adicionales.")]:npc?[t("Only nine WebPs. Keep one readable south-facing design. breath.webp has four progressive 256 px poses in one row (0→1→2→3→2→1). attack.webp has four 256 px poses: prepare, strike, follow through and recover. Use one generic gesture for every attack and cast. Status cells are 256 px square. Derive standing.webp from breath[0] at 512 px. Do not add movement, spell or other atlases.",
         "Solo nueve WebP. Conserva una vista legible hacia el sur. breath.webp contiene cuatro poses progresivas de 256 px en una fila (0→1→2→3→2→1). attack.webp tiene cuatro poses de 256 px: prepara, golpea, acompaña y recupera. Un solo gesto para ataques y conjuros. Celdas de estados de 256 px. Deriva standing.webp de breath[0] a 512 px. No añadas hojas de movimiento, hechizos ni otras.")] : playerInstructions(r,t))
     ],
     batching:t("Group two or three compatible small rows or sheets per generation when resolution allows. Separate them losslessly to the exact inventory. Reuse validated anchors and fallback poses. Use file tools only for registration, packing and checks. Keep all batches internal.",
       "Agrupa dos o tres filas u hojas pequeñas compatibles por generación cuando la resolución lo permita. Sepáralas sin pérdida según el inventario exacto. Reutiliza anclas y poses de respaldo validadas. Usa las herramientas de archivos para registro, montaje y comprobaciones. Mantén los lotes internos."),
     sheets:Object.fromEntries(files.map(file=>[file,r.dimensions[file]])),
     conditionRows:r.conditionRows,manifest:r.manifest,
-    finalVerification:t("Reopen the ZIP. Verify the exact inventory, manifest, paths, dimensions, visible body in every used cell, zero alpha in unused cells and every 2 px border. Inspect enclosed hair and clothing gaps over teal and charcoal. Check pose continuity, limb count, scale and lighting at board size across each loop and transition. Repair failures internally. Report checks actually performed.",
-      "Vuelve a abrir el ZIP. Comprueba inventario exacto, manifiesto, rutas, dimensiones, cuerpo visible en cada celda usada y alfa cero en las sobrantes y bordes de 2 px. Revisa huecos internos de pelo y ropa sobre turquesa y carbón. Verifica continuidad, miembros, escala y luz a tamaño de tablero en cada ciclo y transición. Corrige errores internamente. Indica comprobaciones realmente realizadas.")
+    finalVerification:t("Compare decoded RGBA bytes with each packed original. Check unexplained duplicate frames, registration jumps and limb width changes, preserving intentional copies. Reopen the ZIP. Verify the exact inventory, manifest, paths, dimensions, visible body in every used cell, zero alpha in unused cells and every 2 px border. Inspect enclosed hair and clothing gaps over teal and charcoal. Check pose continuity, limb count, scale and lighting at board size across each loop and transition. Repair failures internally. Report checks actually performed.",
+      "Compara los bytes RGBA decodificados con el original montado. Revisa duplicados imprevistos, saltos de posición y cambios de grosor sin alterar las copias intencionales. Vuelve a abrir el ZIP. Comprueba inventario exacto, manifiesto, rutas, dimensiones, cuerpo visible en cada celda usada y alfa cero en las sobrantes y bordes de 2 px. Revisa huecos internos de pelo y ropa sobre turquesa y carbón. Verifica continuidad, miembros, escala y luz a tamaño de tablero en cada ciclo y transición. Corrige errores internamente. Indica comprobaciones realmente realizadas.")
   };
   return JSON.stringify(request);
 }
 
 function packageOptions(input,format){
   const npc=input.actorType==="npc",oblique=format==="oblique";
-  const tier=npc?"npc-basic":(["light","standard","complete"].includes(input.tier)?input.tier:"complete");
-  return {npc,oblique,actorType:npc?"npc":"players",tier,
-    levels:npc||!oblique?4:{light:6,standard:12,complete:32}[tier],
+  const optimized=!!input.optimized && (npc||oblique);
+  const tier=npc?(optimized?"npc-grouped":input.advanced?"npc-advanced":"npc-basic"):(["light","standard","complete"].includes(input.tier)?input.tier:"complete");
+  return {npc,oblique,optimized,advanced:tier==="npc-advanced",symmetric:!npc && !!input.symmetric,actorType:npc?"npc":"players",tier,
+    levels:npc?(optimized?6:tier==="npc-advanced"?8:4):!oblique?4:optimized?{light:6,standard:10,complete:16}[tier]:{light:6,standard:12,complete:32}[tier],
     rage:!npc&&(input.rage??tier==="complete"),
     noMagic:npc||(input.noMagic??tier!=="complete"),
     compactWounds:npc||!oblique||(input.compactWounds??tier!=="complete"),
     extras:!npc&&oblique&&(input.extras??tier!=="light")};
 }
 function sheetCount(p){
-  return p.npc?9:27+(p.oblique?2:0)+Number(!p.compactWounds)+Number(p.rage)+(p.noMagic?0:2)+Number(p.oblique);
+  return p.npc?(p.optimized?4:9):27+(p.oblique?2:0)+Number(!p.compactWounds)+Number(p.rage)+(p.noMagic?0:2)+Number(p.oblique);
 }
 function makeRequest(input){
   const plan=packageOptions(input,input.format);
@@ -193,9 +196,19 @@ function makeRequest(input){
   const {manifest,dimensions}=r;
   const m=manifest.motion,layouts=m.special.layouts;
   if(npc){
-    r.manifest={id:manifest.id,label:manifest.label,profile:"npc-basic"};
-    r.dimensions={"breath.webp":[1024,256],"attack.webp":[1024,256],
+    r.manifest={id:manifest.id,label:manifest.label,profile:tier};
+    r.dimensions={"breath.webp":[levels*256,256],"attack.webp":[plan.advanced?1536:1024,256],
       ...Object.fromEntries(Object.keys(r.conditionRows).map(k=>[k,[768,768]])),"standing.webp":[512,512]};
+    if(plan.optimized){
+      const map={ground:[0,1,2],control:[3,3,4],tactics:[5,6,7],mind:[7,7,7],senses:[7,7,8],vital:[9,9,9]},groups={};
+      for(const [key,rows] of Object.entries(map)){
+        const file="status-"+key+".webp";
+        rows.forEach((target,i)=>(groups[target]??=[]).push(...r.conditionRows[file][i]));
+        delete r.dimensions[file];
+      }
+      r.conditionRows={"status-grouped.webp":groups};
+      r.dimensions["status-grouped.webp"]=[768,2560];
+    }
     return r;
   }
   if(!rage){
@@ -217,11 +230,38 @@ function makeRequest(input){
     options.forEach((g,i)=>g.start=4*levels+i*16);
     idle.extraGestures=options;
     if(!options.some(g=>g.id==="check-outfit"))delete idle.outfitType;
-    if(levels!==32||!extras)for(const dir of ["s","n"]){
+    if(plan.optimized){
+      idle.profile="compact-v1";
+      idle.tracks={};
+      idle.extraGestures=[];
+      for(const dir of ["s","n"]){
+        let total=levels;
+        const tracks=idle.tracks[dir]=[];
+        function add(id,count,duration,reverse=false){
+          tracks.push({id,start:total,count,duration,reverse});
+          total+=count;
+        }
+        if(dir==="s")add("blink",5,200);
+        else add("glance",levels,Math.min(1800,levels*145),true);
+        add("shift",Math.ceil(levels*.75),Math.min(1550,levels*115),true);
+        add("settle",Math.ceil(levels*.625),Math.min(1350,levels*100),true);
+        for(const g of options)if(g.directions.includes(dir))add(g.id,g.id==="impatient"?12:16,g.id==="impatient"?1260:16*g.frameMs);
+        const columns=8,rows=Math.ceil(total/columns);
+        layouts["live-"+dir]={columns,cell:256,rows};
+        dimensions["idle-live-"+dir+".webp"]=[columns*256,rows*256];
+      }
+    }else if(levels!==32||!extras)for(const dir of ["s","n"]){
       const columns=8;
       const count=4*levels+options.filter(g=>g.directions.includes(dir)).length*16;
       layouts["live-"+dir]={columns,cell:256};
       dimensions["idle-live-"+dir+".webp"]=[columns*256,Math.ceil(count/columns)*256];
+    }
+  }
+  m.atlasRows={};
+  for(const group of [m,m.postures,m.combat,m.health]){
+    for(const [code,file] of Object.entries(group.sheets)){
+      const cell=layouts[code]?.cell ?? (group===m?m.directionalCell:m.cell);
+      m.atlasRows[code]=dimensions[file][1]/cell;
     }
   }
   return r;
@@ -257,7 +297,14 @@ function playerInstructions(r,t){
     "wound-s: 8 columnas de 256 px. Fila 0 respiración herida, filas 1–4 niveles de dolor según health 4–7, fila 5 tres impactos de dos cuadros y 46–47 transición a herida. Mantén el dolor visible sin destellos de reposo sano."));
   if(rage)lines.push(t("rage.webp: four columns of 256 px. Brace 0–3, tense breathing levels 4–7, release 8–11. Check 4→5→6→7→6→5 at 180 ms, entry and release at 110 ms. No glow.",
     "rage.webp: cuatro columnas de 256 px. Afianza 0–3, respiración tensa 4–7 y recuperación 8–11. Comprueba 4→5→6→7→6→5 a 180 ms, entrada y salida a 110 ms. Sin brillo."));
-  if(oblique){
+  if(r.plan.symmetric)lines.push(t(
+    "Only if anatomy, markings, equipment, lighting and clothing are mirror-safe, draw S SE E NE N and derive W SW NW from E SE NE by horizontal reflection within each cell. Exchange local phases i and (i+4)%8 separately in walk and crouch. Keep idle indices. If uncertain draw all eight. Deliver every file.",
+    "Solo con simetría de anatomía, marcas, equipo, luz y ropa dibuja S SE E NE N y refleja horizontalmente cada celda de E SE NE para O SO NO. Intercambia fases locales i y (i+4)%8 por separado en marcha y sigilo. Conserva índices de reposo. Ante dudas dibuja los ocho. Entrega todos los archivos."));
+  if(r.plan.optimized){
+    lines.push(t(
+      "idle-live-s/n use 256 px cells. Begin with motion.neutralIdle.levels progressive breaths from neutral to peak. Then follow tracks by direction, start and count. Copy directional cell 16 to each track start. reverse=true goes to peak only, runtime returns. Otherwise draw the full action ending at that same neutral. Blink open, half, closed, half, open (20/35/65/45/35 ms). Glance back with shoulders. Shift weight and settle shoulders subtly. For listed extras stretch gently, tap a foot, scratch naturally or check actual clothes with a free hand. Set outfitType if present to armor, skirt-tabard or clothing. No body warping or blended frames.",
+      "idle-live-s/n usan celdas de 256 px. Empieza con motion.neutralIdle.levels respiraciones progresivas hasta el máximo. Sigue tracks por rumbo, start y count. Copia la celda direccional 16 al inicio de cada gesto. reverse=true llega hasta el máximo, el módulo regresa. En los demás termina en el mismo neutro. Pestañeo abierto, medio, cerrado, medio, abierto (20/35/65/45/35 ms). Mirada atrás con hombros. Cambia apoyo y relaja hombros sutilmente. Solo para extras listados estira, golpea con un pie, rasca o revisa ropa real con mano libre. Si existe outfitType usa armor, skirt-tabard o clothing. Sin deformar ni mezclar cuadros."));
+  }else if(oblique){
     const starts=[0,levels,2*levels,3*levels].join(", ");
     const idle=m.neutralIdle;
     lines.push(t("idle-live-s/n: use the live-s/n layout column counts, 256 px cells. Four progressive blocks of "+levels+" levels starting at "+starts+". Copy directional cell 16 verbatim to each start. Blocks: breathing, blink near the peak (rear: glance back with a small coordinated shoulder and neck turn), weight shift, shoulder settling. All four play forward and backward. Keep adjacent poses close and both heels registered.",
@@ -295,7 +342,7 @@ function animalMotion(r,t){
 // Count actual packed slots including unused cells and the single-frame fallbacks.
 const counts=new Map();
 function workload(plan){
-  if(plan.npc)return 1+4+4+6*9;
+  if(plan.npc)return 1+plan.levels+(plan.advanced?6:4)+(plan.optimized?30:54);
   const key=JSON.stringify(plan);
   if(!counts.has(key)){
     const r=makeRequest({...plan,id:"preview",name:"Preview",points:{},format:plan.oblique?"oblique":"vtt"});

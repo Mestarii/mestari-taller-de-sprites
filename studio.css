@@ -46,3 +46,5 @@ header nav{display:flex;align-items:center;gap:16px}#language{color:#f8f3e4;bord
 #bodyFields[hidden],#tailControl[hidden],#animalNote[hidden],#extraAnatomy[hidden],#creatureMap[hidden],#humanGuide[hidden],#retry[hidden],#animalLegend[hidden],#humanLegend[hidden]{display:none}
 #creatureMap{width:100%;height:auto;background:#e8efe9;border-radius:8px}
 #planCells{display:block;padding-top:.45rem}
+
+#optimizationOption[hidden],#advancedOption[hidden],#symmetryOption[hidden],#costHelp:empty{display:none}

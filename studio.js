@@ -304,21 +304,28 @@ function switchBody(){
 for(const key of ["actorType","bodyType","hasTail"])$(key).addEventListener("change",switchBody);
 reflectBody();
 function planSettings(){
-  return {bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
+  return {optimized:$("optimized").checked,symmetric:$("symmetric").checked,advanced:$("advanced").checked,bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
     rage:$("rage").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
 }
 function showPlan(){
   const profile=packageOptions(planSettings(),$("format").value);
   const {npc,oblique,tier}=profile;
   $("playerSettings").hidden=npc;
+  $("optimizationOption").hidden=!npc&&!oblique;
+  $("advancedOption").hidden=!npc;
+  $("symmetryOption").hidden=npc;
+  $("costHelp").textContent=(npc||oblique)?choose("Requires module 0.9.11 when enabled. ","Requiere el módulo 0.9.11 al activarse. ")+(npc?choose("Groups similar conditions into ten rows.","Agrupa estados afines en diez filas."):choose("Shorter idle sheets with a separate blink.","Hojas de reposo reducidas con pestañeo separado.")):"";
   $("obliqueOptions").hidden=!oblique;
   const count=sheetCount(profile);
   const summary=workload(profile);
   $("planCells").textContent=summary+choose(" sheet slots · includes reused and empty cells"," celdas · incluye reutilizadas y vacías");
+  const saved=workload(packageOptions({...profile,optimized:false,advanced:false},$("format").value))-summary;
+  if(saved>0)$("planCells").textContent+=" · "+saved+choose(" fewer slots"," celdas menos");
+  if(profile.symmetric)$("planCells").textContent+=choose(" · up to 3 directions reused"," · hasta 3 rumbos reutilizados");
   $("planTitle").textContent=(npc?"NPC":$("tier").selectedOptions[0].text)+" · "+count+choose(" WebP + manifest"," WebP + manifiesto");
   $("planFolder").textContent="assets/"+profile.actorType+"/"+($("pid").value.trim()||"…")+"/";
   $("tierDetail").textContent=tier==="light"?choose("One dodge and one hit reaction.","Una esquiva y una reacción de daño."):choose("Three dodges and three hit reactions.","Tres esquivas y tres reacciones de daño.");
-  $("planDescription").textContent=npc?choose("Breathing, one attack and six condition sheets. Spells reuse the attack.","Respiración, un ataque y seis hojas de estados. Los conjuros reutilizan el ataque."):
+  $("planDescription").textContent=npc&&profile.optimized?choose("Six breathing poses, one attack and ten shared condition rows.","Seis poses de respiración, un ataque y diez filas compartidas de estados."):npc?choose("Breathing, one attack and six condition sheets. Spells reuse the attack.","Respiración, un ataque y seis hojas de estados. Los conjuros reutilizan el ataque."):
     (oblique?profile.levels+choose(" breathing levels"," niveles de respiración"):choose("Directional breathing","Respiración direccional"))+
     choose(" · eight directions · stealth · combat · conditions"," · ocho rumbos · sigilo · combate · estados");
 }
@@ -329,8 +336,11 @@ function resetPlan(){
   $("compactWounds").checked=tier!=="complete";
   $("extras").checked=tier!=="light";
 }
-for(const id of ["actorType","tier","noMagic","rage","extras","compactWounds","format"])
-  $(id).addEventListener("change",()=>{if(id==="tier")resetPlan();invalidate();showPlan();});
+for(const id of ["optimized","advanced","symmetric","actorType","tier","noMagic","rage","extras","compactWounds","format"])
+  $(id).addEventListener("change",()=>{if(id==="tier")resetPlan();
+    if(id==="actorType")$("optimized").checked=$("advanced").checked=$("symmetric").checked=false;
+    if(id==="advanced"&&$("advanced").checked)$("optimized").checked=false;
+    if(id==="optimized"&&$("optimized").checked)$("advanced").checked=false;invalidate();showPlan();});
 resetPlan();showPlan();
 function checkedRequest(){
   if(multi)throw problem("multiple");
