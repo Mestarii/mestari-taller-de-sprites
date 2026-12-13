@@ -75,6 +75,9 @@ function renderGuide() {
   const active=guideStep>=0;
   $("startGuide").disabled=!picture || multi;
   $("startGuide").hidden=active;
+  $("guideTip").hidden=!!picture;
+  if(active && bodyProfile==="humanoid" && !$("humanGuide").hasAttribute("src"))
+    $("humanGuide").src=$("humanGuide").dataset.src;
   $("nodeGuide").hidden=$("guideControls").hidden=!active;
   $("joint").disabled=$("retry").disabled=active;
   $("pickShoulder").disabled=$("placeExtra").disabled=active;
@@ -90,9 +93,12 @@ function renderGuide() {
   $("guideMarker").style.top=(100*y/512)+"%";
   $("guideHidden").disabled=required;
   $("confirmNode").disabled=!point || (required && (point.hidden || point.x<=0 || point.y<=0 || point.x>=1 || point.y>=1));
+  $("prevNode").disabled=guideStep===0;
+  $("confirmNode").textContent=guideStep===guideLandmarks.length-1?choose("Finish","Terminar"):choose("Next","Siguiente");
+  $("coverChoice").hidden=!point?.hidden || required;
   $("guideHint").textContent=point?.hidden
-    ? choose("Marked as hidden. Confirm, or click your illustration to place it.","Marcado como oculto. Confirma o haz clic en tu ilustración para colocarlo.")
-    : choose("Click your illustration to place or adjust this landmark, then choose Confirm.","Haz clic en tu ilustración para colocar o ajustar este nodo y pulsa Confirmar.");
+    ? choose("Hidden. Tap the image to place it instead.","Oculto. Toca la imagen para colocarlo.")
+    : choose("Tap your image to place or adjust this point.","Toca tu imagen para colocar o ajustar el nodo.");
 }
 function selectGuideStep(index) {
   guideStep=index;
@@ -108,7 +114,7 @@ function leaveGuide() {
 $("startGuide").onclick=()=>{
   if(!picture || multi)return;
   closeShoulderPicker();placingExtra=false;selectGuideStep(0);
-  $("editorPair").scrollIntoView({block:"nearest"});
+  $("editorPair").scrollIntoView({block:"center"});
   board.focus({preventScroll:true});
 };
 $("guideHidden").onclick=()=>{
@@ -116,6 +122,12 @@ $("guideHidden").onclick=()=>{
   draftPoint=hiddenJoint("guideCover");invalidate();updateParts();
 };
 $("guideCover").onchange=()=>{if(guideStep>=0 && selectedPoint()?.hidden){draftPoint=hiddenJoint("guideCover");invalidate();updateParts();}};
+$("prevNode").onclick=()=>{
+  if(guideStep<=0)return;
+  if(draftPoint){points[$("joint").value]=draftPoint;invalidatePose();}
+  selectGuideStep(guideStep-1);
+  board.focus({preventScroll:true});
+};
 $("confirmNode").onclick=()=>{
   if(guideStep<0 || $("confirmNode").disabled)return;
   if(draftPoint){points[$("joint").value]=draftPoint;invalidatePose();}
@@ -304,17 +316,18 @@ function switchBody(){
 for(const key of ["actorType","bodyType","hasTail"])$(key).addEventListener("change",switchBody);
 reflectBody();
 function planSettings(){
-  return {optimized:$("optimized").checked,symmetric:$("symmetric").checked,advanced:$("advanced").checked,bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
+  const npc=$("actorType").value==="npc",level=$("npcTier").value;
+  return {optimized:npc?level==="grouped":$("optimized").checked,symmetric:!npc&&$("symmetric").checked,advanced:npc&&level==="advanced",bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
     rage:$("rage").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
 }
 function showPlan(){
   const profile=packageOptions(planSettings(),$("format").value);
   const {npc,oblique,tier}=profile;
   $("playerSettings").hidden=npc;
-  $("optimizationOption").hidden=!npc&&!oblique;
-  $("advancedOption").hidden=!npc;
+  $("optimizationOption").hidden=npc||!oblique;
+  $("npcSettings").hidden=!npc;
   $("symmetryOption").hidden=npc;
-  $("costHelp").textContent=(npc||oblique)?choose("Requires module 0.9.11 when enabled. ","Requiere el módulo 0.9.11 al activarse. ")+(npc?choose("Groups similar conditions into ten rows.","Agrupa estados afines en diez filas."):choose("Shorter idle sheets with a separate blink.","Hojas de reposo reducidas con pestañeo separado.")):"";
+  $("costHelp").textContent=!npc&&oblique?choose("Shorter idle sheets with a separate blink. Requires module 0.9.11 or later.","Hojas de reposo reducidas con pestañeo separado. Requiere el módulo 0.9.11 o posterior."):"";
   $("obliqueOptions").hidden=!oblique;
   const count=sheetCount(profile);
   const summary=workload(profile);
@@ -325,7 +338,13 @@ function showPlan(){
   $("planTitle").textContent=(npc?"NPC":$("tier").selectedOptions[0].text)+" · "+count+choose(" WebP + manifest"," WebP + manifiesto");
   $("planFolder").textContent="assets/"+profile.actorType+"/"+($("pid").value.trim()||"…")+"/";
   $("tierDetail").textContent=tier==="light"?choose("One dodge and one hit reaction.","Una esquiva y una reacción de daño."):choose("Three dodges and three hit reactions.","Tres esquivas y tres reacciones de daño.");
-  $("planDescription").textContent=npc&&profile.optimized?choose("Six breathing poses, one attack and ten shared condition rows.","Seis poses de respiración, un ataque y diez filas compartidas de estados."):npc?choose("Breathing, one attack and six condition sheets. Spells reuse the attack.","Respiración, un ataque y seis hojas de estados. Los conjuros reutilizan el ataque."):
+  $("installPath").textContent=$("planFolder").textContent;
+  $("planDescription").textContent=npc?
+    (oblique?choose("Oblique","Oblicua"):choose("Overhead","Cenital"))+" · "+
+    profile.levels+choose(" breathing poses"," poses de respiración")+" · "+
+    (profile.advanced?6:4)+choose(" attack poses"," poses de ataque")+" · "+
+    (profile.optimized?choose("10 shared condition rows","10 filas de estados compartidas"):choose("6 condition sheets","6 hojas de estados"))+
+    choose(". Spells reuse the attack.",". Los conjuros reutilizan el ataque."):
     (oblique?profile.levels+choose(" breathing levels"," niveles de respiración"):choose("Directional breathing","Respiración direccional"))+
     choose(" · eight directions · stealth · combat · conditions"," · ocho rumbos · sigilo · combate · estados");
 }
@@ -336,11 +355,9 @@ function resetPlan(){
   $("compactWounds").checked=tier!=="complete";
   $("extras").checked=tier!=="light";
 }
-for(const id of ["optimized","advanced","symmetric","actorType","tier","noMagic","rage","extras","compactWounds","format"])
+for(const id of ["optimized","npcTier","symmetric","actorType","tier","noMagic","rage","extras","compactWounds","format"])
   $(id).addEventListener("change",()=>{if(id==="tier")resetPlan();
-    if(id==="actorType")$("optimized").checked=$("advanced").checked=$("symmetric").checked=false;
-    if(id==="advanced"&&$("advanced").checked)$("optimized").checked=false;
-    if(id==="optimized"&&$("optimized").checked)$("advanced").checked=false;invalidate();showPlan();});
+    invalidate();});
 resetPlan();showPlan();
 function checkedRequest(){
   if(multi)throw problem("multiple");
