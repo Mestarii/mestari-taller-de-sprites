@@ -318,7 +318,7 @@ reflectBody();
 function planSettings(){
   const npc=$("actorType").value==="npc",level=$("npcTier").value;
   return {optimized:npc?level==="grouped":$("optimized").checked,symmetric:!npc&&$("symmetric").checked,advanced:npc&&level==="advanced",bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
-    rage:$("rage").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
+    rage:$("rage").checked,victoryPose:!npc&&$("victoryPose").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
 }
 function showPlan(){
   const profile=packageOptions(planSettings(),$("format").value);
@@ -327,7 +327,7 @@ function showPlan(){
   $("optimizationOption").hidden=npc||!oblique;
   $("npcSettings").hidden=!npc;
   $("symmetryOption").hidden=npc;
-  $("costHelp").textContent=!npc&&oblique?choose("Shorter idle sheets with a separate blink. Requires module 0.9.14 or later.","Hojas de reposo reducidas con pestañeo separado. Requiere el módulo 0.9.14 o posterior."):"";
+  $("costHelp").textContent=!npc&&oblique?choose("Shorter idle sheets with a separate blink. Requires module 0.9.11 or later.","Hojas de reposo reducidas con pestañeo separado. Requiere el módulo 0.9.11 o posterior."):"";
   $("obliqueOptions").hidden=!oblique;
   const count=sheetCount(profile);
   const summary=workload(profile);
@@ -336,6 +336,7 @@ function showPlan(){
   if(saved>0)$("planCells").textContent+=" · "+saved+choose(" fewer slots"," celdas menos");
   if(profile.symmetric)$("planCells").textContent+=choose(" · up to 3 directions reused"," · hasta 3 rumbos reutilizados");
   $("planTitle").textContent=(npc?"NPC":$("tier").selectedOptions[0].text)+" · "+count+choose(" WebP + manifest"," WebP + manifiesto");
+  const rec=$("planRec");if(rec)rec.hidden=!(npc?tier==="npc-basic":tier==="complete");
   $("planFolder").textContent="assets/"+profile.actorType+"/"+($("pid").value.trim()||"…")+"/";
   $("tierDetail").textContent=tier==="light"?choose("One dodge and one hit reaction.","Una esquiva y una reacción de daño."):choose("Three dodges and three hit reactions.","Tres esquivas y tres reacciones de daño.");
   $("installPath").textContent=$("planFolder").textContent;
@@ -346,16 +347,18 @@ function showPlan(){
     (profile.optimized?choose("10 shared condition rows","10 filas de estados compartidas"):choose("6 condition sheets","6 hojas de estados"))+
     choose(". Spells reuse the attack.",". Los conjuros reutilizan el ataque."):
     (oblique?profile.levels+choose(" breathing levels"," niveles de respiración"):choose("Directional breathing","Respiración direccional"))+
-    choose(" · eight directions · stealth · combat · conditions"," · ocho rumbos · sigilo · combate · estados");
+    choose(" · eight directions · stealth · combat · conditions"," · ocho rumbos · sigilo · combate · estados")+
+    (profile.victoryPose?choose(" · victory pose"," · pose de victoria"):"");
 }
 function resetPlan(){
   const tier=$("tier").value;
   $("noMagic").checked=tier!=="complete";
   $("rage").checked=tier==="complete";
+  $("victoryPose").checked=true;
   $("compactWounds").checked=tier!=="complete";
   $("extras").checked=tier!=="light";
 }
-for(const id of ["optimized","npcTier","symmetric","actorType","tier","noMagic","rage","extras","compactWounds","format"])
+for(const id of ["optimized","npcTier","symmetric","actorType","tier","noMagic","rage","victoryPose","extras","compactWounds","format"])
   $(id).addEventListener("change",()=>{if(id==="tier")resetPlan();
     invalidate();});
 resetPlan();showPlan();
@@ -519,3 +522,72 @@ bindLanguage(()=>{
   if(result)generate(false);
   refreshPreview();
 });
+
+/* Universal ZIP Package Validator */
+async function inspectZipPackage(file){
+  if(file.size>128*1024*1024)throw new Error(choose("ZIP exceeds 128 MB limit.","El ZIP supera el límite de 128 MB."));
+  const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer);
+  const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true),dec=new TextDecoder();
+  let end=bytes.length-22;
+  for(;end>=Math.max(0,bytes.length-65557);end--)if(u32(end)===0x06054b50&&end+22+u16(end+20)===bytes.length)break;
+  if(end<Math.max(0,bytes.length-65557))throw new Error(choose("Not a valid standard ZIP archive.","No es un archivo ZIP estándar válido."));
+  const entries=new Map();let pos=u32(end+16);
+  for(let i=0;i<u16(end+10);i++){
+    if(pos+46>end||u32(pos)!==0x02014b50)throw new Error(choose("ZIP directory index is damaged.","El índice del ZIP está dañado."));
+    const name=dec.decode(bytes.subarray(pos+46,pos+46+u16(pos+28)));
+    entries.set(name,{method:u16(pos+10),size:u32(pos+24),length:u32(pos+20),offset:u32(pos+42)});
+    pos+=46+u16(pos+28)+u16(pos+30)+u16(pos+32);
+  }
+  async function readEntry(path){
+    const e=entries.get(path);if(!e)return null;
+    const start=e.offset+30+u16(e.offset+26)+u16(e.offset+28);
+    let blob=new Blob([bytes.subarray(start,start+e.length)]);
+    if(e.method===8){
+      const reader=blob.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(),parts=[];
+      for(;;){const {value,done}=await reader.read();if(done)break;parts.push(value);}
+      blob=new Blob(parts);
+    }
+    return blob;
+  }
+  const manifests=[...entries.keys()].filter(n=>/(^|\/)sprite-manifest\.json$/.test(n));
+  if(manifests.length!==1)throw new Error(choose("Expected 1 sprite-manifest.json, found "+manifests.length+".","Se esperaba 1 sprite-manifest.json, se encontraron "+manifests.length+"."));
+  const manifest=JSON.parse(await (await readEntry(manifests[0])).text());
+  if(!manifest?.id||!manifest?.label)throw new Error(choose("Manifest is missing id or label.","Al manifiesto le falta id o label."));
+  const folder=manifests[0].slice(0,-"sprite-manifest.json".length);
+  const m=manifest.motion;
+  const expected=new Set([
+    ...Object.values(manifest.clips??{}).map(c=>c?.file),
+    ...[m,m?.postures,m?.health,m?.combat].flatMap(g=>Object.values(g?.sheets??{})),
+    m?.victory?.file
+  ].filter(Boolean));
+  const missing=[...expected].filter(f=>!entries.has(folder+f));
+  if(missing.length)throw new Error(choose("Missing "+missing.length+" sheet(s): "+missing.join(", "),"Faltan "+missing.length+" hoja(s): "+missing.join(", ")));
+  let webpCount=0;
+  for(const f of expected){
+    const blob=await readEntry(folder+f);
+    const sig=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+    if(dec.decode(sig.subarray(0,4))!=="RIFF"||dec.decode(sig.subarray(8,12))!=="WEBP")throw new Error(choose("Invalid WebP header in "+f,"Cabecera WebP inválida en "+f));
+    webpCount++;
+  }
+  return {id:manifest.id,label:manifest.label,webpCount,hasVictory:entries.has(folder+"victory.webp")};
+}
+const zipInput=$("zipFile"),zipStatus=$("zipStatus");
+if(zipInput&&zipStatus){
+  zipInput.addEventListener("change",async()=>{
+    const file=zipInput.files?.[0];if(!file)return;
+    zipStatus.className="";
+    zipStatus.textContent=choose("Checking ZIP package…","Verificando paquete ZIP…");
+    try{
+      const r=await inspectZipPackage(file);
+      zipStatus.className="zip-ok";
+      zipStatus.textContent=choose(
+        `✓ Valid package “${r.label}” (${r.id}): ${r.webpCount} WebP sheets verified${r.hasVictory?" · includes victory.webp":""}.`,
+        `✓ Paquete válido “${r.label}” (${r.id}): ${r.webpCount} hojas WebP verificadas${r.hasVictory?" · incluye victory.webp":""}.`
+      );
+    }catch(err){
+      zipStatus.className="zip-bad";
+      zipStatus.textContent="✕ "+(err?.message||String(err));
+    }
+    zipInput.value="";
+  });
+}
