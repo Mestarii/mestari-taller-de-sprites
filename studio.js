@@ -318,7 +318,7 @@ reflectBody();
 function planSettings(){
   const npc=$("actorType").value==="npc",level=$("npcTier").value;
   return {optimized:npc?level==="grouped":$("optimized").checked,symmetric:!npc&&$("symmetric").checked,advanced:npc&&level==="advanced",bodyType:bodyProfile,hasTail:$("hasTail").checked,actorType:$("actorType").value,tier:$("tier").value,noMagic:$("noMagic").checked,
-    rage:$("rage").checked,victoryPose:!npc&&$("victoryPose").checked,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
+    rage:$("rage").checked,victoryPose:!npc,compactWounds:$("compactWounds").checked,extras:$("extras").checked};
 }
 function showPlan(){
   const profile=packageOptions(planSettings(),$("format").value);
@@ -354,11 +354,10 @@ function resetPlan(){
   const tier=$("tier").value;
   $("noMagic").checked=tier!=="complete";
   $("rage").checked=tier==="complete";
-  $("victoryPose").checked=true;
   $("compactWounds").checked=tier!=="complete";
   $("extras").checked=tier!=="light";
 }
-for(const id of ["optimized","npcTier","symmetric","actorType","tier","noMagic","rage","victoryPose","extras","compactWounds","format"])
+for(const id of ["optimized","npcTier","symmetric","actorType","tier","noMagic","rage","extras","compactWounds","format"])
   $(id).addEventListener("change",()=>{if(id==="tier")resetPlan();
     invalidate();});
 resetPlan();showPlan();
@@ -563,13 +562,44 @@ async function inspectZipPackage(file){
   const missing=[...expected].filter(f=>!entries.has(folder+f));
   if(missing.length)throw new Error(choose("Missing "+missing.length+" sheet(s): "+missing.join(", "),"Faltan "+missing.length+" hoja(s): "+missing.join(", ")));
   let webpCount=0;
+  const clippedSheets=[];
+  const checkCanvas=document.createElement("canvas");
+  const checkCtx=checkCanvas.getContext("2d",{willReadFrequently:true});
+  const cellByFile=new Map();
+  for(const c of Object.values(manifest.clips??{}))if(c?.file)cellByFile.set(c.file,manifest.canvas?.width??512);
+  for(const [k,f] of Object.entries(m?.sheets??{}))cellByFile.set(f,m.directionalCell??m.cell??256);
+  for(const group of [m?.postures,m?.health,m?.combat])for(const [k,f] of Object.entries(group?.sheets??{})){
+    cellByFile.set(f,m?.special?.layouts?.[k]?.cell??m?.cell??256);
+  }
+  if(m?.victory?.file)cellByFile.set(m.victory.file,m.victory.cell??256);
   for(const f of expected){
     const blob=await readEntry(folder+f);
     const sig=new Uint8Array(await blob.slice(0,12).arrayBuffer());
     if(dec.decode(sig.subarray(0,4))!=="RIFF"||dec.decode(sig.subarray(8,12))!=="WEBP")throw new Error(choose("Invalid WebP header in "+f,"Cabecera WebP inválida en "+f));
+    if(checkCtx && typeof createImageBitmap==="function"){
+      try{
+        const bmp=await createImageBitmap(new Blob([await blob.arrayBuffer()],{type:"image/webp"}));
+        const cell=cellByFile.get(f)||256;
+        if(bmp.width>=cell && bmp.height>=cell && bmp.width%cell===0 && bmp.height%cell===0){
+          checkCanvas.width=bmp.width;checkCanvas.height=bmp.height;
+          checkCtx.clearRect(0,0,bmp.width,bmp.height);
+          checkCtx.drawImage(bmp,0,0);
+          const data=checkCtx.getImageData(0,0,bmp.width,bmp.height).data;
+          const cols=bmp.width/cell,rows=bmp.height/cell;
+          let clipped=false;
+          for(let r=0;r<rows && !clipped;r++)for(let c=0;c<cols && !clipped;c++){
+            const x0=c*cell,y0=r*cell,x1=x0+cell-1,y1=y0+cell-1;
+            for(let x=x0;x<=x1 && !clipped;x++)if(data[(y0*bmp.width+x)*4+3]>24||data[(y1*bmp.width+x)*4+3]>24)clipped=true;
+            for(let y=y0;y<=y1 && !clipped;y++)if(data[(y*bmp.width+x0)*4+3]>24||data[(y*bmp.width+x1)*4+3]>24)clipped=true;
+          }
+          if(clipped)clippedSheets.push(f);
+        }
+        bmp.close?.();
+      }catch{}
+    }
     webpCount++;
   }
-  return {id:manifest.id,label:manifest.label,webpCount,hasVictory:entries.has(folder+"victory.webp")};
+  return {id:manifest.id,label:manifest.label,webpCount,hasVictory:entries.has(folder+"victory.webp"),clippedSheets};
 }
 const zipInput=$("zipFile"),zipStatus=$("zipStatus");
 if(zipInput&&zipStatus){
@@ -579,11 +609,17 @@ if(zipInput&&zipStatus){
     zipStatus.textContent=choose("Checking ZIP package…","Verificando paquete ZIP…");
     try{
       const r=await inspectZipPackage(file);
-      zipStatus.className="zip-ok";
-      zipStatus.textContent=choose(
-        `✓ Valid package “${r.label}” (${r.id}): ${r.webpCount} WebP sheets verified${r.hasVictory?" · includes victory.webp":""}.`,
-        `✓ Paquete válido “${r.label}” (${r.id}): ${r.webpCount} hojas WebP verificadas${r.hasVictory?" · incluye victory.webp":""}.`
-      );
+      const warn=r.clippedSheets.length;
+      zipStatus.className=warn?"zip-bad":"zip-ok";
+      zipStatus.textContent=warn
+        ? choose(
+            `⚠ Package “${r.label}” (${r.id}) has ${r.webpCount} WebPs, but edge clipping was detected in: ${r.clippedSheets.join(", ")}.`,
+            `⚠ El paquete “${r.label}” (${r.id}) tiene ${r.webpCount} WebP, pero se detectaron recortes de borde en: ${r.clippedSheets.join(", ")}.`
+          )
+        : choose(
+            `✓ Valid package “${r.label}” (${r.id}): ${r.webpCount} WebP sheets verified with clean edges${r.hasVictory?" · includes victory.webp":""}.`,
+            `✓ Paquete válido “${r.label}” (${r.id}): ${r.webpCount} hojas WebP verificadas sin cortes${r.hasVictory?" · incluye victory.webp":""}.`
+          );
     }catch(err){
       zipStatus.className="zip-bad";
       zipStatus.textContent="✕ "+(err?.message||String(err));
