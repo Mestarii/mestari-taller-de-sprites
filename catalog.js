@@ -124,7 +124,7 @@ const LUMA = {
       },
       "directionalCell": 256,
       "directionalColumns": 7,
-      "walkCycleMs": 488,
+      "walkCycleMs": 720,
       "special": {
         "crouchWalk": [
           8,
