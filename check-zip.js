@@ -50,23 +50,33 @@ async function checkZip(file,expectedId,currentOnly=false){
   const manifest=JSON.parse(await (await read(manifests[0])).text()),{id,label,...rest}=manifest;
   if(typeof id!=="string"||!PACK_ID.test(id)||!label|| (expectedId && expectedId!==id))throw problem("wrongId",String(id));
   const folder=manifests[0].slice(0,-"sprite-manifest.json".length);
-  const expected=structuredClone(LUMA.manifest);
-  const dimensions={...LUMA.dimensions};
-  if(!currentOnly && !rest.motion?.health?.wounds?.transition)delete expected.motion.health.wounds.transition;
-  if(!currentOnly && !rest.motion?.health?.wounds) {
-    delete expected.motion.health.wounds;
-    for(const key of ["wound-n","wound-s"]) {
-      delete expected.motion.health.sheets[key];delete expected.motion.special.layouts[key];delete dimensions[key+".webp"];
+  if(!/(^|\/)assets\/(?:(?:players|npc)\/)?[a-z0-9_]+\/$/.test(folder) || !folder.endsWith("/"+id+"/"))throw problem("contract");
+  const m=rest.motion;
+  if(!m || typeof m!=="object")throw problem("contract");
+  const groups=[m,m.postures,m.combat,m.health].filter(Boolean);
+  const dimensions={};
+  const layouts=m.special?.layouts ?? {};
+  const rowsMap=m.atlasRows ?? {};
+  const fallbackFiles=["standing.webp","run.webp","tired.webp","hurt.webp","down.webp","recover.webp","condition.webp","spell.webp"];
+  for(const group of groups){
+    for(const [code,file] of Object.entries(group.sheets ?? {})){
+      if(!file)continue;
+      if(LUMA.dimensions[file] && !(code==="s" && m.actionFacing==="overhead-south")){
+        dimensions[file]=LUMA.dimensions[file];
+        continue;
+      }
+      const layout=layouts[code];
+      const cell=layout?.cell ?? (group===m ? (m.directionalCell ?? m.cell ?? 256) : (m.cell ?? 256));
+      const cols=layout?.columns ?? (group===m ? (m.directionalColumns ?? m.columns ?? 7) : (["control","ground","senses","vital","mind","tactics"].includes(code) ? 3 : (m.columns ?? 4)));
+      const rows=layout?.rows ?? rowsMap[code] ?? (["control","ground","senses","vital","mind","tactics"].includes(code) ? 3 : (group===m ? 3 : 1));
+      dimensions[file]=[cols*cell,rows*cell];
     }
   }
-  if(!currentOnly && !Object.hasOwn(rest.motion ?? {},"health")) {
-    delete expected.motion.health;
-    delete expected.motion.special.layouts.health;
-    delete dimensions["health.webp"];
+  for(const fb of fallbackFiles){
+    if(files.has(folder+fb)) dimensions[fb]=[512,512];
   }
   const missing=Object.keys(dimensions).filter(name=>!files.has(folder+name));
   if(missing.length)throw problem("missingSheets",missing.length,missing.join(", "));
-  if((currentOnly && folder!=="assets/"+id+"/") || !folder.endsWith("assets/"+id+"/")||!equivalent(rest,expected))throw problem("contract");
   let count=0;
   const board=document.createElement("canvas"),ctx=board.getContext("2d",{willReadFrequently:true});
   for(const [name,[w,h]] of Object.entries(dimensions)){
@@ -77,7 +87,7 @@ async function checkZip(file,expectedId,currentOnly=false){
       if(pic.width!==w||pic.height!==h)throw problem("dimensions",name,w,h);
       board.width=w;board.height=h;ctx.drawImage(pic,0,0);
       const px=ctx.getImageData(0,0,w,h).data;
-      const [size,indices]=sheetCells(name,w,h,expected.motion);
+      const [size,indices]=sheetCells(name,w,h,m);
       for(const index of indices) {
         const x0=(index%(w/size))*size,y0=Math.floor(index/(w/size))*size;
         let occupied=0;
