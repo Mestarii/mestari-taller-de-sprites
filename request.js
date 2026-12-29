@@ -117,8 +117,24 @@ function depthNotes(r){
   const notes={};
   if(map.nearShoulder)notes.nearerShoulder=map.nearShoulder;
   if(Object.keys(covered).length)notes.jointsHiddenBy=covered;
-  if(Object.keys(map.attachments??{}).length)notes.attachments=map.attachments;
-  return {instructions:(r.language==="en"?"Source-view depth notes. L/R denote anatomical sides. Coordinates are normalized to the source image. Grip and item tip on the same side belong to that hand. A hidden anchor has no observed position. Reproject attachment points and reassess overlap at each new facing; retain the side and identity of every item. ":"Profundidad en la vista de origen. L/R son izquierda/derecha anatómicas. Las coordenadas están normalizadas a la imagen. El agarre y la punta del mismo lado pertenecen a esa mano. Un anclaje oculto carece de posición observada. Vuelve a proyectar los anclajes y determina qué queda delante en cada dirección; conserva el lado y la identidad de cada objeto. "),...notes};
+  const att=map.attachments??{};
+  if(Object.keys(att).length)notes.attachments=att;
+  let compNote="";
+  if(att.companionAnchor || att.companionHead){
+    const mode=att.companionAnchor?.mode||att.companionHead?.mode||"perched";
+    const label=att.companionAnchor?.item||att.companionHead?.item||"companion";
+    notes.companion={mode,label,...(att.companionAnchor?{anchor:att.companionAnchor}:{}),...(att.companionHead?{head:att.companionHead}:{})};
+    if(mode==="hovering"){
+      compNote=r.language==="en"
+        ? " Companion ("+label+", hovering): keep the exact creature, size and colors from the artwork flying beside the character without turning it into a separate token or drifting past the 8 px cell margin. Animate subtle hover bobbing and wing flutter in idle, slight trail/lag during walk, alert lean on attack/cast, and settle lower/closer when wounded or downed."
+        : " Acompañante ("+label+", flotando): conserva exactamente la criatura, tamaño y colores de la imagen flotando junto al personaje sin convertirlo en un segundo token ni salirse del margen de 8 px. Anima un vaivén suave y aleteo leve en reposo, ligero retraso al caminar, reacción de alerta al atacar o lanzar hechizos, y una pose más baja y cercana al estar herido o caído.";
+    }else{
+      compNote=r.language==="en"
+        ? " Companion ("+label+", perched): this is a living creature, NOT a frozen garment or brooch. Keep its exact species, size, colors and perch anchor from the artwork (never duplicate it or float it off). Give it restrained, natural life only: gentle breathing, occasional curious head turn/tilt and tiny feather/tail/ear settle in idle; subtle inertial bobbing matching the character's steps while walking/stealthing; alert crouch or brief partial wing/feather ruffle on attack or cast; tucked protectively closer when wounded or downed (never floating in midair); small head lift or brief wing flare on victory."
+        : " Acompañante ("+label+", posado): es una criatura viva, NO una prenda ni un broche fijo. Conserva exactamente su especie, tamaño, colores y punto de apoyo de la imagen (nunca lo dupliques ni lo dejes flotando). Dale vida sutil y adecuada: respiración leve, giros/inclinaciones curiosas de cabeza y pequeño ajuste de plumas/cola/orejas en reposo; ligero rebote por inercia acompañando el paso al caminar o en sigilo; postura alerta o breve erizado/despliegue parcial de alas al atacar o lanzar hechizos; encogido de forma protectora junto al cuerpo al estar herido o caído (nunca flotando en el aire); leve alzada de cabeza o apertura breve de alas en victoria.";
+    }
+  }
+  return {instructions:(r.language==="en"?"Source-view depth notes. L/R denote anatomical sides. Coordinates are normalized to the source image. Grip and item tip on the same side belong to that hand. A hidden anchor has no observed position. Reproject attachment points and reassess overlap at each new facing; retain the side and identity of every item.":"Profundidad en la vista de origen. L/R son izquierda/derecha anatómicas. Las coordenadas están normalizadas a la imagen. El agarre y la punta del mismo lado pertenecen a esa mano. Un anclaje oculto carece de posición observada. Vuelve a proyectar los anclajes y determina qué queda delante en cada dirección; conserva el lado y la identidad de cada objeto.")+compNote,...notes};
 }
 function makeCommand(r,provider="chatgpt") {
   const english=r.language==="en";

@@ -29,8 +29,35 @@ $("pickShoulder").onclick=()=>{
   board.scrollIntoView({block:"center"});board.focus({preventScroll:true});draw();
 };
 $("nearShoulder").onchange=()=>{closeShoulderPicker();invalidate();draw();};
+const EXTRA_GUIDES={
+  companionAnchor:["Click where the companion perches (e.g., character's right shoulder) or its center if hovering.","Haz clic donde se posa el acompañante (ej. hombro derecho del personaje) o en su centro si flota."],
+  companionHead:["Click the companion's head so the AI knows which way it looks and turns.","Haz clic en la cabeza del acompañante para que la IA sepa hacia dónde mira y gira."],
+  gripL:["Click the character's anatomical left hand holding the weapon/item.","Haz clic en la mano izquierda anatómica del personaje donde sujeta el objeto."],
+  gripR:["Click the character's anatomical right hand holding the weapon/item.","Haz clic en la mano derecha anatómica del personaje donde sujeta el objeto."],
+  itemTipL:["Click the tip of the item held in the left hand.","Haz clic en la punta del objeto que sostiene en la mano izquierda."],
+  itemTipR:["Click the tip of the item held in the right hand.","Haz clic en la punta del objeto que sostiene en la mano derecha."],
+  wingRootL:["Click on the back/shoulder where the left wing attaches.","Haz clic en la espalda/hombro donde nace el ala izquierda."],
+  wingRootR:["Click on the back/shoulder where the right wing attaches.","Haz clic en la espalda/hombro donde nace el ala derecha."],
+  wingTipL:["Click the outermost tip of the left wing.","Haz clic en la punta más lejana del ala izquierda."],
+  wingTipR:["Click the outermost tip of the right wing.","Haz clic en la punta más lejana del ala derecha."],
+  lowerWingRootL:["Only for 4-winged characters: where the lower left wing attaches.","Solo si tiene 4 alas: donde nace el ala inferior izquierda."],
+  lowerWingRootR:["Only for 4-winged characters: where the lower right wing attaches.","Solo si tiene 4 alas: donde nace el ala inferior derecha."],
+  lowerWingTipL:["Only for 4-winged characters: outermost tip of the lower left wing.","Solo si tiene 4 alas: punta exterior del ala inferior izquierda."],
+  lowerWingTipR:["Only for 4-winged characters: outermost tip of the lower right wing.","Solo si tiene 4 alas: punta exterior del ala inferior derecha."],
+  cloakAnchorL:["Click the left clasp/shoulder where the cloak hangs.","Haz clic en el broche u hombro izquierdo donde se sujeta la capa."],
+  cloakAnchorR:["Click the right clasp/shoulder where the cloak hangs.","Haz clic en el broche u hombro derecho donde se sujeta la capa."],
+  tailRoot:["Click where the tail connects to the lower back/pelvis.","Haz clic donde nace la cola en la espalda baja/pelvis."]
+};
+function isCompanionKey(key){return key==="companionAnchor"||key==="companionHead";}
 function updateAttachments(){
   const key=$("extraKey").value, mark=attachments[key];
+  const isComp=isCompanionKey(key);
+  const guide=EXTRA_GUIDES[key];
+  $("extraGuide").textContent=guide?choose(guide[0],guide[1]):"";
+  $("companionRow").hidden=!isComp;
+  if(isComp){
+    $("companionMode").value=attachments.companionAnchor?.mode||attachments.companionHead?.mode||"perched";
+  }
   $("clearExtra").disabled=!mark && !placingExtra;
   $("nearFields").hidden=!["front-quarter","rear-quarter","side"].includes($("sourceView").value);
   $("extraStatus").textContent=placingExtra
@@ -40,9 +67,17 @@ function updateAttachments(){
 }
 function finishAttachment(position){
   const key=$("extraKey").value, item=$("attachmentName").value.trim();
-  attachments[key]={...position,...(item?{item}:{})};
+  const extra=isCompanionKey(key)?{mode:$("companionMode").value}:{};
+  attachments[key]={...position,...(item?{item}:{}),...extra};
   placingExtra=false;invalidate();updateAttachments();draw();
 }
+$("companionMode").onchange=()=>{
+  const mode=$("companionMode").value;
+  for(const k of ["companionAnchor","companionHead"]){
+    if(attachments[k])attachments[k].mode=mode;
+  }
+  invalidate();
+};
 $("placeExtra").onclick=()=>{
   if(!picture || multi)return;
   if(guideStep>=0)leaveGuide();

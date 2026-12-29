@@ -171,7 +171,7 @@ function problem(key,...args) {
 }
 const staticLabels = [];
 function bindLanguage(onChange) {
-  for (const attribute of ["textContent","placeholder","alt","aria-label"]) {
+  for (const attribute of ["textContent","placeholder","alt","aria-label","label"]) {
     const marker = attribute === "textContent" ? "data-es" : "data-es-"+attribute;
     for (const node of document.querySelectorAll("["+marker+"]")) {
       const english = attribute === "textContent" ? node.textContent : node.getAttribute(attribute);
